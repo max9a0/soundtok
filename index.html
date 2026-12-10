@@ -25,9 +25,9 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 .cover.playing{animation:musicPulse 2.4s ease-in-out infinite}
 @keyframes musicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);z-index:1;pointer-events:none}
-.track-info{position:absolute;bottom:25px;left:20px;right:85px;z-index:4}
+.track-info{position:absolute;bottom:42px;left:20px;right:85px;z-index:7;pointer-events:none}
 .track-title{font-size:23px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px #000}
-.track-artist{position:relative;z-index:6;display:inline-block;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;cursor:pointer;border:0;border-bottom:1px solid #777;background:transparent;padding:0 0 3px;pointer-events:auto;touch-action:manipulation}
+.track-artist{position:relative;z-index:8;display:inline-block;pointer-events:auto;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;cursor:pointer;border:0;border-bottom:1px solid #777;background:transparent;padding:0 0 3px;pointer-events:auto;touch-action:manipulation}
 .play-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000}
 .card-touch{position:absolute;inset:0;z-index:2}
 .like-button{position:absolute;right:17px;bottom:85px;z-index:5;border:0;background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;color:white;font-size:30px;display:flex;align-items:center;justify-content:center}
@@ -142,9 +142,9 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
 const seedTracks=[
-{id:"sc_1",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"Загрузка...",artistUrl:"",artwork:""},
-{id:"sc_2",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",title:"Во мне",artist:"Загрузка...",artistUrl:"",artwork:""},
-{id:"sc_3",source:"soundcloud",url:"https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",title:"Emo Kazu",artist:"Загрузка...",artistUrl:"",artwork:""}
+{id:"sc_1",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"dihlofos-41946674",artistUrl:"https://soundcloud.com/dihlofos-41946674",artwork:""},
+{id:"sc_2",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",title:"Во мне",artist:"dihlofos-41946674",artistUrl:"https://soundcloud.com/dihlofos-41946674",artwork:""},
+{id:"sc_3",source:"soundcloud",url:"https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",title:"Emo Kazu",artist:"otravleniyyy",artistUrl:"https://soundcloud.com/otravleniyyy",artwork:""}
 ];
 
 const API="https://api.audius.co/v1";
