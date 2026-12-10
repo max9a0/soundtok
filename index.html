@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SoundTok</title>
 
 <style>
@@ -17,6 +18,7 @@ body {
   color: white;
   font-family: Arial, sans-serif;
   overflow: hidden;
+  touch-action: pan-x;
 }
 
 header {
@@ -41,7 +43,6 @@ header {
 }
 
 main {
-  height: calc(100vh - 120px);
   height: calc(100dvh - 120px);
   min-height: 300px;
   position: relative;
@@ -60,6 +61,7 @@ main {
 
 #feed {
   overflow: hidden;
+  touch-action: none;
 }
 
 #feedContent {
@@ -83,7 +85,6 @@ main {
   background-color: #171717;
   background-size: cover;
   background-position: center;
-  transform: scale(1);
   transition: filter .5s ease;
   z-index: -2;
 }
@@ -93,12 +94,8 @@ main {
 }
 
 @keyframes musicPulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.045);
-  }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
 }
 
 .shade {
@@ -120,7 +117,6 @@ main {
   bottom: 24px;
   left: 20px;
   right: 20px;
-  text-align: left;
   pointer-events: none;
 }
 
@@ -136,6 +132,17 @@ main {
   font-size: 15px;
   color: #ddd;
   text-shadow: 0 2px 8px #000;
+}
+
+.play-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 54px;
+  opacity: .8;
+  pointer-events: none;
+  text-shadow: 0 2px 15px #000;
 }
 
 .bottom-nav {
@@ -166,6 +173,12 @@ main {
 
 .nav-button span {
   font-size: 20px;
+}
+
+/* Увеличиваем только домик и лупу */
+.nav-button[data-screen="feed"] span,
+.nav-button[data-screen="search"] span {
+  font-size: 28px;
 }
 
 .nav-button.active {
@@ -239,7 +252,8 @@ main {
   <section id="search" class="screen">
     <div class="page-content">
       <h2>Поиск</h2>
-      <input class="search-input" placeholder="Искать музыку..." disabled>
+      <input class="search-input"
+        placeholder="Искать музыку..." disabled>
       <p class="empty">Поиск треков скоро появится.</p>
     </div>
   </section>
@@ -264,12 +278,15 @@ main {
   <button class="nav-button active" data-screen="feed">
     <span>⌂</span>Лента
   </button>
+
   <button class="nav-button" data-screen="search">
     <span>⌕</span>Поиск
   </button>
+
   <button class="nav-button" data-screen="likes">
     <span>♥</span>Лайки
   </button>
+
   <button class="nav-button" data-screen="profile">
     <span>●</span>Профиль
   </button>
@@ -283,9 +300,23 @@ main {
 const tracks = [
   {
     id: 1,
-    url: "https://soundcloud.com/dihlofos-41946674/sdoxlirozy",
-    title: "Загрузка трека...",
-    artist: "SoundCloud",
+    url: "https://soundcloud.com/dihlofos-41946674/chernaya-sumka",
+    title: "Черная сумка",
+    artist: "Загрузка...",
+    artwork: ""
+  },
+  {
+    id: 2,
+    url: "https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",
+    title: "Во мне",
+    artist: "Загрузка...",
+    artwork: ""
+  },
+  {
+    id: 3,
+    url: "https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",
+    title: "Emo Kazu",
+    artist: "Загрузка...",
     artwork: ""
   }
 ];
@@ -293,6 +324,10 @@ const tracks = [
 let currentTrack = 0;
 let widget = null;
 let isPlaying = false;
+let suppressClick = false;
+let touchStartY = 0;
+let touchStartX = 0;
+
 let likedTracks = JSON.parse(
   localStorage.getItem("soundtok_likes") || "[]"
 );
@@ -304,7 +339,9 @@ function showToast(message) {
   toast.textContent = message;
   toast.style.display = "block";
 
-  setTimeout(() => {
+  clearTimeout(window.toastTimer);
+
+  window.toastTimer = setTimeout(() => {
     toast.style.display = "none";
   }, 2000);
 }
@@ -314,40 +351,59 @@ function renderFeed() {
 
   feedContent.innerHTML = `
     <div class="feed-card" id="feedCard">
+      <div class="cover" id="cover"
+        style="${track.artwork ? `background-image:url('${track.artwork}')` : ''}">
+      </div>
 
-      <div class="cover" id="cover"></div>
       <div class="shade"></div>
+
+      <div class="play-hint" id="playHint">▶</div>
 
       <div class="track-info">
         <div class="track-title" id="trackTitle">
           ${track.title}
         </div>
+
         <div class="track-artist" id="trackArtist">
           ${track.artist}
         </div>
       </div>
-
     </div>
   `;
 
   document.getElementById("feedCard").addEventListener(
     "click",
-    togglePlayback
+    () => {
+      if (suppressClick) return;
+      togglePlayback();
+    }
   );
 
-  connectPlayer();
+  updatePlayHint();
+  connectPlayer(false);
 }
 
-function connectPlayer() {
+function updatePlayHint() {
+  const hint = document.getElementById("playHint");
+  if (hint) {
+    hint.style.display = isPlaying ? "none" : "block";
+  }
+}
+
+function connectPlayer(autoPlay = false) {
   const oldPlayer = document.getElementById("soundPlayer");
 
   if (oldPlayer) oldPlayer.remove();
+
+  widget = null;
+  isPlaying = false;
 
   const track = tracks[currentTrack];
 
   const iframe = document.createElement("iframe");
   iframe.id = "soundPlayer";
   iframe.allow = "autoplay";
+
   iframe.src =
     "https://w.soundcloud.com/player/?url=" +
     encodeURIComponent(track.url) +
@@ -371,40 +427,51 @@ function connectPlayer() {
       track.artist = sound.user?.username || track.artist;
       track.artwork = sound.artwork_url || "";
 
-      document.getElementById("trackTitle").textContent =
-        track.title;
+      const title = document.getElementById("trackTitle");
+      const artist = document.getElementById("trackArtist");
+      const cover = document.getElementById("cover");
 
-      document.getElementById("trackArtist").textContent =
-        track.artist;
+      if (title) title.textContent = track.title;
+      if (artist) artist.textContent = track.artist;
 
-      if (track.artwork) {
-        document.getElementById("cover").style.backgroundImage =
+      if (cover && track.artwork) {
+        cover.style.backgroundImage =
           `url("${track.artwork}")`;
       }
     });
 
-    // Пробуем начать воспроизведение
-    widget.play();
+    if (autoPlay) {
+      widget.play();
+    }
   });
 
   widget.bind(SC.Widget.Events.PLAY, function() {
     isPlaying = true;
     document.getElementById("cover")?.classList.add("playing");
+    updatePlayHint();
   });
 
   widget.bind(SC.Widget.Events.PAUSE, function() {
     isPlaying = false;
     document.getElementById("cover")?.classList.remove("playing");
+    updatePlayHint();
   });
 
   widget.bind(SC.Widget.Events.FINISH, function() {
     isPlaying = false;
     document.getElementById("cover")?.classList.remove("playing");
+
+    if (currentTrack < tracks.length - 1) {
+      changeTrack(1);
+    }
   });
 }
 
 function togglePlayback() {
-  if (!widget) return;
+  if (!widget) {
+    showToast("Подожди загрузки трека");
+    return;
+  }
 
   if (isPlaying) {
     widget.pause();
@@ -413,6 +480,68 @@ function togglePlayback() {
   }
 }
 
+function changeTrack(direction) {
+  const next = currentTrack + direction;
+
+  if (next < 0 || next >= tracks.length) {
+    showToast(
+      next < 0 ? "Это первый трек" : "Это последний трек"
+    );
+    return;
+  }
+
+  currentTrack = next;
+  renderFeed();
+}
+
+// Свайпы вверх и вниз
+const feed = document.getElementById("feed");
+
+feed.addEventListener("touchstart", function(e) {
+  const touch = e.changedTouches[0];
+  touchStartY = touch.screenY;
+  touchStartX = touch.screenX;
+}, { passive: true });
+
+feed.addEventListener("touchend", function(e) {
+  const touch = e.changedTouches[0];
+
+  const deltaY = touchStartY - touch.screenY;
+  const deltaX = touchStartX - touch.screenX;
+
+  if (Math.abs(deltaY) > 55 &&
+      Math.abs(deltaY) > Math.abs(deltaX)) {
+
+    suppressClick = true;
+
+    if (deltaY > 0) {
+      changeTrack(1);
+    } else {
+      changeTrack(-1);
+    }
+
+    setTimeout(() => {
+      suppressClick = false;
+    }, 350);
+  }
+}, { passive: true });
+
+// Переключение колесиком мыши
+feed.addEventListener("wheel", function(e) {
+  if (Math.abs(e.deltaY) < 20) return;
+
+  if (window.wheelLocked) return;
+
+  window.wheelLocked = true;
+
+  changeTrack(e.deltaY > 0 ? 1 : -1);
+
+  setTimeout(() => {
+    window.wheelLocked = false;
+  }, 450);
+}, { passive: true });
+
+// Лайки
 function renderLikes() {
   const container = document.getElementById("likesContent");
 
@@ -434,6 +563,7 @@ function renderLikes() {
   `).join("");
 }
 
+// Навигация
 document.querySelectorAll(".nav-button").forEach(button => {
   button.addEventListener("click", () => {
     const target = button.dataset.screen;
