@@ -126,8 +126,7 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 /* SoundTok: Apple/iTunes search + Apple previews.
    SoundCloud remains only for the three initial demo tracks. */
 
-const ITUNES="https://itunes.apple.com";
-const COUNTRY="DE";
+const APPLE_PROXY="https://sctok-proxy.max9a02019.workers.dev/";
 
 const seedTracks=[
 {id:"sc_1",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"Загрузка...",artistUrl:"",artwork:""},
@@ -211,24 +210,22 @@ genre:a.primaryGenreName||""
 };
 }
 async function appleSearch(term,entity="song",limit=30){
-const url=new URL(ITUNES+"/search");
+const url=new URL(APPLE_PROXY);
 url.searchParams.set("term",term);
-url.searchParams.set("country",COUNTRY);
-url.searchParams.set("media","music");
 url.searchParams.set("entity",entity);
 url.searchParams.set("limit",limit);
 const response=await fetch(url.toString());
-if(!response.ok)throw new Error("Apple Search API: "+response.status);
+if(!response.ok)throw new Error("Apple Search Proxy: "+response.status);
 return await response.json();
 }
 async function appleLookup(id,entity="song",limit=50){
-const url=new URL(ITUNES+"/lookup");
+const url=new URL(APPLE_PROXY);
+url.searchParams.set("action","lookup");
 url.searchParams.set("id",id);
 url.searchParams.set("entity",entity);
-url.searchParams.set("country",COUNTRY);
 url.searchParams.set("limit",limit);
 const response=await fetch(url.toString());
-if(!response.ok)throw new Error("Apple Lookup API: "+response.status);
+if(!response.ok)throw new Error("Apple Lookup Proxy: "+response.status);
 return await response.json();
 }
 
