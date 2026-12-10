@@ -106,7 +106,9 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
 .mini-title{font-size:13px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-artist{font-size:11px;color:#999;margin-top:3px}
 .mini-control{
-  border:0;background:none;color:white;font-size:25px;width:38px;height:38px
+  border:1px solid #303030;background:#242424;color:#ff6a20;
+  font-size:19px;width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center
 }
 
 /* Артист */
@@ -168,19 +170,66 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
   border:0;background:none;color:#ff3b65;font-size:24px;padding:8px
 }
 .like-row.active{outline:1px solid #ff5500}
+
+/* Новый тёмный плеер лайков */
 .likes-player{
-  background:#1b1b1b;border-radius:14px;padding:13px;margin-bottom:18px;
-  display:none
+  background:linear-gradient(145deg,#171717,#0d0d0d);
+  border:1px solid #292929;
+  border-radius:16px;
+  padding:14px;
+  margin-bottom:18px;
+  display:none;
+  box-shadow:0 8px 25px rgba(0,0,0,.25)
 }
 .likes-player.visible{display:block}
 .likes-player-top{display:flex;align-items:center;gap:12px}
-.likes-player img{width:55px;height:55px;border-radius:8px;object-fit:cover;background:#333}
+.likes-player img{
+  width:58px;height:58px;border-radius:10px;
+  object-fit:cover;background:#252525;
+  border:1px solid #333
+}
 .likes-player-info{flex:1;min-width:0}
-.likes-player-info b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.likes-player-info small{display:block;color:#999;margin-top:5px}
-.likes-player-controls{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:12px}
-.likes-player-controls button{border:0;background:none;color:white;font-size:25px}
-.likes-player-controls .main-play{background:#ff5500;width:42px;height:42px;border-radius:50%;font-size:18px}
+.likes-player-info b{
+  display:block;font-size:14px;color:#ddd;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.likes-player-info small{
+  display:block;color:#777;margin-top:5px;font-size:12px
+}
+.likes-player-label{
+  color:#a04a20;font-size:9px;font-weight:bold;
+  letter-spacing:1.5px;margin-bottom:7px
+}
+.likes-progress{
+  height:3px;background:#292929;border-radius:10px;
+  overflow:hidden;margin-top:14px
+}
+.likes-progress-fill{
+  height:100%;width:0%;
+  background:#ff5500;border-radius:10px;
+  transition:width .25s linear
+}
+.likes-player-controls{
+  display:flex;align-items:center;justify-content:center;
+  gap:22px;margin-top:13px
+}
+.likes-player-controls button{
+  border:1px solid #303030;
+  background:linear-gradient(145deg,#292929,#1b1b1b);
+  color:#777;font-size:17px;
+  width:39px;height:39px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 8px rgba(0,0,0,.25)
+}
+.likes-player-controls button:active{transform:scale(.94)}
+.likes-player-controls .main-play{
+  background:linear-gradient(145deg,#ff681c,#d94300);
+  border:1px solid #ff702b;
+  color:#211008;
+  width:47px;height:47px;
+  font-size:19px;
+  box-shadow:0 0 14px rgba(255,85,0,.18)
+}
 </style>
 </head>
 
@@ -264,7 +313,7 @@ let artistCatalog=[];
 let catalogWidget=null;
 let catalogLoading=false;
 let activePlayedTrack=null;
-let likesTrackIndex=0;
+let likesProgressTimer=null;
 
 let likedTracks=[];
 try{likedTracks=JSON.parse(localStorage.getItem("soundtok_likes")||"[]")}
@@ -322,6 +371,35 @@ function updateMiniPlayer(track){
   document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
 }
 
+function updateLikesProgress(){
+  if(!widget)return;
+  const fill=document.getElementById("likesProgressFill");
+  if(!fill)return;
+
+  widget.getPosition(position=>{
+    if(!widget)return;
+    widget.getDuration(duration=>{
+      if(!duration)return;
+      const percent=Math.min(100,Math.max(0,(position/duration)*100));
+      const currentFill=document.getElementById("likesProgressFill");
+      if(currentFill)currentFill.style.width=percent+"%";
+    });
+  });
+}
+
+function startLikesProgress(){
+  stopLikesProgress();
+  updateLikesProgress();
+  likesProgressTimer=setInterval(updateLikesProgress,500);
+}
+
+function stopLikesProgress(){
+  if(likesProgressTimer){
+    clearInterval(likesProgressTimer);
+    likesProgressTimer=null;
+  }
+}
+
 function updatePlaybackUI(){
   document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
 
@@ -332,7 +410,10 @@ function updatePlaybackUI(){
 
   if(activePlayedTrack)updateMiniPlayer(activePlayedTrack);
 
-  if(document.getElementById("likes").classList.contains("active"))renderLikes();
+  if(document.getElementById("likes").classList.contains("active")){
+    renderLikes();
+    if(isPlaying)updateLikesProgress();
+  }
 }
 
 function createCard(index,animation=false){
@@ -377,6 +458,8 @@ function updateCardInfo(){
 }
 
 function connectPlayer(track,autoPlay=false){
+  stopLikesProgress();
+
   const old=document.getElementById("soundPlayer");
   if(old)old.remove();
 
@@ -424,17 +507,22 @@ function connectPlayer(track,autoPlay=false){
     isPlaying=true;
     hasStartedAudio=true;
     updatePlaybackUI();
+    if(document.getElementById("likes").classList.contains("active")){
+      startLikesProgress();
+    }
   });
 
   thisWidget.bind(SC.Widget.Events.PAUSE,()=>{
     if(widget!==thisWidget)return;
     isPlaying=false;
+    stopLikesProgress();
     updatePlaybackUI();
   });
 
   thisWidget.bind(SC.Widget.Events.FINISH,()=>{
     if(widget!==thisWidget)return;
     isPlaying=false;
+    stopLikesProgress();
     updatePlaybackUI();
 
     if(document.getElementById("likes").classList.contains("active")){
@@ -674,6 +762,7 @@ function renderLikes(){
   if(activeIsLiked){
     player.classList.add("visible");
     player.innerHTML=`
+      <div class="likes-player-label">NOW PLAYING · LIKED TRACKS</div>
       <div class="likes-player-top">
         <img src="${escapeHTML(activePlayedTrack.artwork||"")}" onerror="this.style.opacity='.2'">
         <div class="likes-player-info">
@@ -681,14 +770,20 @@ function renderLikes(){
           <small>${escapeHTML(activePlayedTrack.artist)}</small>
         </div>
       </div>
+      <div class="likes-progress">
+        <div class="likes-progress-fill" id="likesProgressFill"></div>
+      </div>
       <div class="likes-player-controls">
-        <button id="likesPrev">⏮</button>
-        <button class="main-play" id="likesToggle">${isPlaying?"Ⅱ":"▶"}</button>
-        <button id="likesNext">⏭</button>
+        <button id="likesPrev" aria-label="Предыдущий трек">⏮</button>
+        <button class="main-play" id="likesToggle" aria-label="Play/Pause">${isPlaying?"Ⅱ":"▶"}</button>
+        <button id="likesNext" aria-label="Следующий трек">⏭</button>
       </div>`;
+
     player.querySelector("#likesToggle").onclick=togglePlayback;
     player.querySelector("#likesPrev").onclick=()=>playLikedRelative(-1);
     player.querySelector("#likesNext").onclick=()=>playLikedRelative(1);
+
+    if(isPlaying)updateLikesProgress();
   }else{
     player.classList.remove("visible");
     player.innerHTML="";
