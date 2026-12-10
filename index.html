@@ -5,248 +5,91 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SoundTok</title>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#080808;color:white;font-family:Arial,sans-serif;overflow:hidden}
-
-header{
-  height:54px;display:flex;align-items:center;justify-content:center;
-  background:#080808;border-bottom:1px solid #222;position:relative;z-index:5
-}
+header{height:54px;display:flex;align-items:center;justify-content:center;background:#080808;border-bottom:1px solid #222;position:relative;z-index:5}
 .logo{font-size:24px;font-weight:900;letter-spacing:-1px}
 .logo span{color:#ff5500}
-.back-button{
-  position:absolute;left:12px;top:50%;transform:translateY(-50%);
-  background:#242424;color:white;border:0;border-radius:20px;
-  padding:9px 13px;font-size:14px;font-weight:bold;display:none
-}
-
+.back-button{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:#242424;color:white;border:0;border-radius:20px;padding:9px 13px;font-size:14px;font-weight:bold;display:none}
 main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
 .screen{display:none;width:100%;height:100%}
 .screen.active{display:block}
 #feed{overflow:hidden;touch-action:pan-x;position:relative}
 #feedContent{width:100%;height:100%;position:relative;overflow:hidden}
-
 .feed-card{position:absolute;inset:0;background:#111;overflow:hidden}
 .feed-card.enter-up{transform:translateY(100%)}
 .feed-card.enter-up.animate{transform:translateY(0);transition:transform .32s cubic-bezier(.22,.7,.25,1)}
 .feed-card.exit-up{transform:translateY(-100%);transition:transform .32s cubic-bezier(.22,.7,.25,1)}
-
-.cover{
-  position:absolute;inset:-5%;background-color:#171717;
-  background-size:cover;background-position:center;z-index:0
-}
+.cover{position:absolute;inset:-5%;background-color:#171717;background-size:cover;background-position:center;z-index:0}
 .cover.playing{animation:musicPulse 2.4s ease-in-out infinite}
 @keyframes musicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
-.shade{
-  position:absolute;inset:0;
-  background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);
-  z-index:1;pointer-events:none
-}
+.shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);z-index:1;pointer-events:none}
 .track-info{position:absolute;bottom:25px;left:20px;right:85px;z-index:4}
 .track-title{font-size:23px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px #000}
-.track-artist{
-  display:inline-block;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;
-  cursor:pointer;border-bottom:1px solid rgba(255,255,255,.5);padding-bottom:3px
-}
-.play-hint{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000
-}
+.track-artist{display:inline-block;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.5);padding-bottom:3px}
+.play-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000}
 .card-touch{position:absolute;inset:0;z-index:2}
-.like-button{
-  position:absolute;right:17px;bottom:85px;z-index:5;border:0;
-  background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;
-  color:white;font-size:30px;display:flex;align-items:center;justify-content:center
-}
+.like-button{position:absolute;right:17px;bottom:85px;z-index:5;border:0;background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;color:white;font-size:30px;display:flex;align-items:center;justify-content:center}
 .like-button.liked{color:#ff3b65}
-
-.bottom-nav{
-  height:66px;position:fixed;bottom:0;left:0;right:0;
-  display:flex;justify-content:space-around;align-items:center;
-  background:#101010;border-top:1px solid #292929;z-index:10
-}
-.nav-button{
-  background:none;border:0;color:#888;font-size:12px;
-  display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px
-}
+.bottom-nav{height:66px;position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;align-items:center;background:#101010;border-top:1px solid #292929;z-index:10}
+.nav-button{background:none;border:0;color:#888;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px}
 .nav-button span{font-size:20px}
 .nav-button[data-screen="feed"] span,.nav-button[data-screen="search"] span{font-size:28px}
 .nav-button.active{color:#ff5500}
-
 .page-content{padding:20px;height:100%;overflow-y:auto}
 .page-content h2{margin-bottom:20px}
-.search-input{
-  width:100%;padding:15px;background:#202020;border:1px solid #333;
-  border-radius:12px;color:white;font-size:16px
-}
+.search-input{width:100%;padding:15px;background:#202020;border:1px solid #333;border-radius:12px;color:white;font-size:16px}
 .empty{color:#888;text-align:center;margin-top:45px;line-height:1.6}
-
-#soundPlayer,#catalogPlayer{
-  position:fixed;width:1px;height:1px;left:-10px;top:-10px;
-  opacity:0;pointer-events:none
-}
-
-.toast{
-  position:fixed;bottom:145px;left:50%;transform:translateX(-50%);
-  background:#292929;padding:12px 18px;border-radius:20px;
-  font-size:13px;display:none;z-index:30;white-space:nowrap
-}
-
-/* Мини-плеер */
-.mini-player{
-  position:fixed;bottom:66px;left:0;right:0;height:50px;
-  background:#191919;border-top:1px solid #333;z-index:9;
-  display:none;align-items:center;padding:0 14px;gap:11px
-}
+#soundPlayer,#catalogPlayer{position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none}
+.toast{position:fixed;bottom:145px;left:50%;transform:translateX(-50%);background:#292929;padding:12px 18px;border-radius:20px;font-size:13px;display:none;z-index:30;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.mini-player{position:fixed;bottom:66px;left:0;right:0;height:50px;background:#191919;border-top:1px solid #333;z-index:9;display:none;align-items:center;padding:0 14px;gap:11px}
 .mini-player.visible{display:flex}
 .mini-cover{width:38px;height:38px;border-radius:6px;object-fit:cover;background:#333}
 .mini-info{flex:1;min-width:0}
 .mini-title{font-size:13px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-artist{font-size:11px;color:#999;margin-top:3px}
-.mini-control{
-  border:1px solid #303030;background:#242424;color:#ff6a20;
-  font-size:19px;width:36px;height:36px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center
-}
-
-/* Артист */
-.artist-heading{
-  background:linear-gradient(135deg,#282828,#101010);
-  padding:22px 18px;border-radius:16px;margin-bottom:22px
-}
-.artist-avatar{
-  width:75px;height:75px;border-radius:50%;background:#ff5500;
-  display:flex;align-items:center;justify-content:center;
-  font-size:32px;font-weight:bold;margin-bottom:15px;overflow:hidden
-}
+.mini-control{border:1px solid #303030;background:#242424;color:#ff6a20;font-size:19px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.artist-heading{background:linear-gradient(135deg,#282828,#101010);padding:22px 18px;border-radius:16px;margin-bottom:22px}
+.artist-avatar{width:75px;height:75px;border-radius:50%;background:#ff5500;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;margin-bottom:15px;overflow:hidden}
 .artist-avatar img{width:100%;height:100%;object-fit:cover}
 .artist-heading h2{margin-bottom:7px;font-size:23px}
 .artist-heading p{color:#aaa;font-size:13px}
-.artist-link{
-  display:inline-block;color:#ff7733;margin-top:13px;
-  font-size:13px;text-decoration:none
-}
+.artist-link{display:inline-block;color:#ff7733;margin-top:13px;font-size:13px;text-decoration:none}
 .artist-section-title{font-size:18px;font-weight:bold;margin:20px 0 13px}
-
-/* Квадратные треки артиста */
-.artist-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;
-  padding-bottom:25px
-}
+.artist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding-bottom:25px}
 .track-tile{min-width:0;cursor:pointer;position:relative}
-.track-tile-cover{
-  width:100%;aspect-ratio:1/1;border-radius:12px;
-  object-fit:cover;background:#252525;display:block
-}
-.track-tile-play{
-  position:absolute;right:9px;bottom:48px;width:34px;height:34px;
-  border-radius:50%;background:#ff5500;color:white;
-  display:flex;align-items:center;justify-content:center;font-size:15px
-}
-.track-tile-title{
-  font-size:13px;font-weight:bold;margin-top:8px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-}
+.track-tile-cover{width:100%;aspect-ratio:1/1;border-radius:12px;object-fit:cover;background:#252525;display:block}
+.track-tile-play{position:absolute;right:9px;bottom:48px;width:34px;height:34px;border-radius:50%;background:#ff5500;color:white;display:flex;align-items:center;justify-content:center;font-size:15px}
+.track-tile-title{font-size:13px;font-weight:bold;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .track-tile-artist{font-size:11px;color:#888;margin-top:4px}
-.track-tile-like{
-  position:absolute;top:8px;right:8px;border:0;
-  background:rgba(0,0,0,.55);border-radius:50%;width:32px;height:32px;
-  color:white;font-size:18px
-}
+.track-tile-like{position:absolute;top:8px;right:8px;border:0;background:rgba(0,0,0,.55);border-radius:50%;width:32px;height:32px;color:white;font-size:18px}
 .track-tile-like.liked{color:#ff3b65}
-
-/* Лайки */
-.like-row{
-  display:flex;align-items:center;gap:12px;padding:10px;
-  background:#1b1b1b;border-radius:12px;margin-bottom:10px;cursor:pointer
-}
+.like-row{display:flex;align-items:center;gap:12px;padding:10px;background:#1b1b1b;border-radius:12px;margin-bottom:10px;cursor:pointer}
 .like-row img{width:58px;height:58px;object-fit:cover;border-radius:8px;background:#333}
 .like-row-info{flex:1;min-width:0}
 .like-row-info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .like-row-info small{display:block;color:#999;margin-top:5px}
-.like-row button{
-  border:0;background:none;color:#ff3b65;font-size:24px;padding:8px
-}
+.like-row button{border:0;background:none;color:#ff3b65;font-size:24px;padding:8px}
 .like-row.active{outline:1px solid #ff5500}
-
-/* Тёмный плеер лайков */
-.likes-player{
-  background:linear-gradient(145deg,#171717,#0d0d0d);
-  border:1px solid #292929;
-  border-radius:16px;
-  padding:14px;
-  margin-bottom:18px;
-  display:none;
-  box-shadow:0 8px 25px rgba(0,0,0,.25)
-}
+.likes-player{background:linear-gradient(145deg,#171717,#0d0d0d);border:1px solid #292929;border-radius:16px;padding:14px;margin-bottom:18px;display:none;box-shadow:0 8px 25px rgba(0,0,0,.25)}
 .likes-player.visible{display:block}
 .likes-player-top{display:flex;align-items:center;gap:12px}
-.likes-player img{
-  width:58px;height:58px;border-radius:10px;
-  object-fit:cover;background:#252525;
-  border:1px solid #333
-}
+.likes-player img{width:58px;height:58px;border-radius:10px;object-fit:cover;background:#252525;border:1px solid #333}
 .likes-player-info{flex:1;min-width:0}
-.likes-player-info b{
-  display:block;font-size:14px;color:#ddd;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
-}
-.likes-player-info small{
-  display:block;color:#777;margin-top:5px;font-size:12px
-}
-.likes-player-label{
-  color:#a04a20;font-size:9px;font-weight:bold;
-  letter-spacing:1.5px;margin-bottom:7px
-}
-
-/* Перемотка */
-.likes-progress{
-  width:100%;height:5px;margin-top:16px;
-  appearance:none;-webkit-appearance:none;
-  background:#303030;border-radius:10px;
-  outline:none;cursor:pointer;display:block
-}
-.likes-progress::-webkit-slider-thumb{
-  appearance:none;-webkit-appearance:none;
-  width:13px;height:13px;border-radius:50%;
-  background:#ff5500;border:2px solid #171717
-}
-.likes-progress::-moz-range-thumb{
-  width:11px;height:11px;border-radius:50%;
-  background:#ff5500;border:2px solid #171717
-}
-.likes-time-row{
-  display:flex;justify-content:space-between;
-  color:#777;font-size:10px;margin-top:7px;
-  font-variant-numeric:tabular-nums
-}
-
-.likes-player-controls{
-  display:flex;align-items:center;justify-content:center;
-  gap:22px;margin-top:13px
-}
-.likes-player-controls button{
-  border:1px solid #303030;
-  background:linear-gradient(145deg,#292929,#1b1b1b);
-  color:#777;font-size:17px;
-  width:39px;height:39px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  box-shadow:0 3px 8px rgba(0,0,0,.25)
-}
-.likes-player-controls button:active{transform:scale(.94)}
-.likes-player-controls .main-play{
-  background:linear-gradient(145deg,#ff681c,#d94300);
-  border:1px solid #ff702b;
-  color:#211008;
-  width:47px;height:47px;
-  font-size:19px;
-  box-shadow:0 0 14px rgba(255,85,0,.18)
-}
+.likes-player-info b{display:block;font-size:14px;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.likes-player-info small{display:block;color:#777;margin-top:5px;font-size:12px}
+.likes-player-label{color:#a04a20;font-size:9px;font-weight:bold;letter-spacing:1.5px;margin-bottom:7px}
+.likes-progress{width:100%;height:5px;margin-top:16px;appearance:none;-webkit-appearance:none;background:#303030;border-radius:10px;outline:none;cursor:pointer;display:block}
+.likes-progress::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#ff5500;border:2px solid #171717}
+.likes-progress::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#ff5500;border:2px solid #171717}
+.likes-time-row{display:flex;justify-content:space-between;color:#777;font-size:10px;margin-top:7px;font-variant-numeric:tabular-nums}
+.likes-player-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:13px}
+.likes-player-controls button{border:1px solid #303030;background:linear-gradient(145deg,#292929,#1b1b1b);color:#777;font-size:17px;width:39px;height:39px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.likes-player-controls .main-play{background:linear-gradient(145deg,#ff681c,#d94300);border:1px solid #ff702b;color:#211008;width:47px;height:47px;font-size:19px}
+.recommend-label{position:absolute;top:18px;left:16px;z-index:4;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);padding:7px 11px;border-radius:20px;font-size:10px;color:#ff9a66;letter-spacing:.5px}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -255,10 +98,7 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
 </header>
 
 <main>
-  <section id="feed" class="screen active">
-    <div id="feedContent"></div>
-  </section>
-
+  <section id="feed" class="screen active"><div id="feedContent"></div></section>
   <section id="search" class="screen">
     <div class="page-content">
       <h2>Поиск</h2>
@@ -266,7 +106,6 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
       <p class="empty">Поиск треков скоро появится.</p>
     </div>
   </section>
-
   <section id="likes" class="screen">
     <div class="page-content">
       <h2>Мои лайки</h2>
@@ -274,17 +113,13 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
       <div id="likesContent"></div>
     </div>
   </section>
-
   <section id="profile" class="screen">
     <div class="page-content">
       <h2>Профиль</h2>
       <p class="empty">Твой музыкальный профиль SoundTok.</p>
     </div>
   </section>
-
-  <section id="artist" class="screen">
-    <div class="page-content" id="artistContent"></div>
-  </section>
+  <section id="artist" class="screen"><div class="page-content" id="artistContent"></div></section>
 </main>
 
 <div class="mini-player" id="miniPlayer">
@@ -302,18 +137,19 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
   <button class="nav-button" data-screen="likes"><span>♥</span>Лайки</button>
   <button class="nav-button" data-screen="profile"><span>●</span>Профиль</button>
 </nav>
-
 <div id="toast" class="toast"></div>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
-
 <script>
-const tracks=[
+/* Стартовые треки */
+const seedTracks=[
   {id:1,url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"Загрузка...",artistUrl:"",artwork:""},
   {id:2,url:"https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",title:"Во мне",artist:"Загрузка...",artistUrl:"",artwork:""},
   {id:3,url:"https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",title:"Emo Kazu",artist:"Загрузка...",artistUrl:"",artwork:""}
 ];
 
+/* tracks теперь динамический массив: рекомендации добавляются в конец */
+let tracks=[...seedTracks];
 let currentTrack=0;
 let widget=null;
 let isPlaying=false;
@@ -330,10 +166,23 @@ let activePlayedTrack=null;
 let likesProgressTimer=null;
 let likesSeeking=false;
 let likesDuration=0;
+let recommendationIds=new Set();
+let recommendationMessageShown=false;
 
-let likedTracks=[];
-try{likedTracks=JSON.parse(localStorage.getItem("soundtok_likes")||"[]")}
-catch(e){likedTracks=[]}
+function readStorage(key,fallback){
+  try{
+    const value=JSON.parse(localStorage.getItem(key)||"null");
+    return value===null?fallback:value;
+  }catch(e){return fallback}
+}
+
+let likedTracks=readStorage("soundtok_likes",[]);
+let savedCatalog=readStorage("soundtok_catalog",[]);
+let listeningHistory=readStorage("soundtok_history",[]);
+
+if(!Array.isArray(likedTracks))likedTracks=[];
+if(!Array.isArray(savedCatalog))savedCatalog=[];
+if(!Array.isArray(listeningHistory))listeningHistory=[];
 
 const feedContent=document.getElementById("feedContent");
 const backButton=document.getElementById("backButton");
@@ -349,22 +198,42 @@ function showToast(message){
   toast.textContent=message;
   toast.style.display="block";
   clearTimeout(window.toastTimer);
-  window.toastTimer=setTimeout(()=>toast.style.display="none",2200);
+  window.toastTimer=setTimeout(()=>toast.style.display="none",2400);
 }
 
 function formatTime(milliseconds){
   const seconds=Math.floor((milliseconds||0)/1000);
-  const minutes=Math.floor(seconds/60);
-  const rest=seconds%60;
-  return minutes+":"+String(rest).padStart(2,"0");
+  return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 }
 
 function isLiked(id){return likedTracks.includes(id)}
 function saveLikes(){localStorage.setItem("soundtok_likes",JSON.stringify(likedTracks))}
+function saveCatalog(){localStorage.setItem("soundtok_catalog",JSON.stringify(savedCatalog))}
+function saveHistory(){localStorage.setItem("soundtok_history",JSON.stringify(listeningHistory))}
+
+function allKnownTracks(){
+  const result=[...seedTracks,...savedCatalog];
+  const unique=new Map();
+  result.forEach(track=>{if(track&&track.id&&track.url)unique.set(String(track.id),track)});
+  return [...unique.values()];
+}
+
+function findKnownTrack(id){
+  return allKnownTracks().find(track=>String(track.id)===String(id));
+}
+
+function rememberTrack(track){
+  if(!track||!track.url)return;
+  const index=listeningHistory.indexOf(track.id);
+  if(index>=0)listeningHistory.splice(index,1);
+  listeningHistory.unshift(track.id);
+  listeningHistory=listeningHistory.slice(0,300);
+  saveHistory();
+}
 
 function toggleLike(id){
   if(isLiked(id)){
-    likedTracks=likedTracks.filter(item=>item!==id);
+    likedTracks=likedTracks.filter(item=>String(item)!==String(id));
     showToast("Лайк убран");
   }else{
     likedTracks.push(id);
@@ -373,9 +242,9 @@ function toggleLike(id){
   saveLikes();
 
   const card=feedContent.querySelector(".feed-card");
-  if(card&&tracks[currentTrack]){
+  if(card&&tracks[currentTrack]&&String(tracks[currentTrack].id)===String(id)){
     const button=card.querySelector(".like-button");
-    if(button&&tracks[currentTrack].id===id){
+    if(button){
       button.textContent=isLiked(id)?"♥":"♡";
       button.classList.toggle("liked",isLiked(id));
     }
@@ -397,25 +266,22 @@ function updateMiniPlayer(track){
 function updateLikesProgress(){
   const currentWidget=widget;
   if(!currentWidget)return;
-
   const slider=document.getElementById("likesProgressSlider");
   if(!slider)return;
 
   currentWidget.getPosition(position=>{
     if(widget!==currentWidget)return;
-
     currentWidget.getDuration(duration=>{
       if(widget!==currentWidget||!duration)return;
-
       likesDuration=duration;
       slider.max=duration;
-
       if(!likesSeeking){
         slider.value=position;
-        document.getElementById("likesCurrentTime").textContent=formatTime(position);
+        const time=document.getElementById("likesCurrentTime");
+        if(time)time.textContent=formatTime(position);
       }
-
-      document.getElementById("likesTotalTime").textContent=formatTime(duration);
+      const total=document.getElementById("likesTotalTime");
+      if(total)total.textContent=formatTime(duration);
     });
   });
 }
@@ -425,22 +291,16 @@ function startLikesProgress(){
   updateLikesProgress();
   likesProgressTimer=setInterval(updateLikesProgress,500);
 }
-
 function stopLikesProgress(){
-  if(likesProgressTimer){
-    clearInterval(likesProgressTimer);
-    likesProgressTimer=null;
-  }
+  if(likesProgressTimer){clearInterval(likesProgressTimer);likesProgressTimer=null}
 }
 
 function updatePlaybackUI(){
   document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
-
   const hint=feedContent.querySelector(".feed-card .play-hint");
   const cover=feedContent.querySelector(".feed-card .cover");
   if(hint)hint.style.display=isPlaying?"none":"block";
   if(cover)cover.classList.toggle("playing",isPlaying);
-
   if(activePlayedTrack)updateMiniPlayer(activePlayedTrack);
 
   if(document.getElementById("likes").classList.contains("active")){
@@ -458,6 +318,7 @@ function createCard(index,animation=false){
   card.innerHTML=`
     <div class="cover" style="${track.artwork?`background-image:url('${escapeHTML(track.artwork)}')`:""}"></div>
     <div class="shade"></div>
+    ${track.recommended?'<div class="recommend-label">✦ ПОДОБРАНО ДЛЯ ТЕБЯ</div>':""}
     <div class="play-hint">▶</div>
     <div class="card-touch"></div>
     <button class="like-button ${isLiked(track.id)?"liked":""}">${isLiked(track.id)?"♥":"♡"}</button>
@@ -492,7 +353,6 @@ function updateCardInfo(){
 
 function connectPlayer(track,autoPlay=false){
   stopLikesProgress();
-
   const old=document.getElementById("soundPlayer");
   if(old)old.remove();
 
@@ -512,7 +372,6 @@ function connectPlayer(track,autoPlay=false){
     "&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false";
 
   document.body.appendChild(iframe);
-
   if(!window.SC){showToast("SoundCloud загружается");return}
 
   widget=SC.Widget(iframe);
@@ -525,6 +384,10 @@ function connectPlayer(track,autoPlay=false){
       track.artist=sound.user?.username||track.artist;
       track.artistUrl=sound.user?.permalink_url||track.artistUrl;
       track.artwork=sound.artwork_url||track.artwork;
+      track.genre=sound.genre||track.genre||"";
+      track.tags=sound.tag_list||track.tags||"";
+      track.userId=sound.user?.id||track.userId||null;
+      track.duration=sound.duration||track.duration||0;
 
       if(track.artwork&&track.artwork.includes("-large")){
         track.artwork=track.artwork.replace("-large","-t500x500");
@@ -532,6 +395,8 @@ function connectPlayer(track,autoPlay=false){
 
       if(track===tracks[currentTrack])updateCardInfo();
       updateMiniPlayer(track);
+
+      if(track.id!=="")rememberTrack(track);
     });
 
     if(autoPlay&&hasStartedAudio)thisWidget.play();
@@ -541,10 +406,9 @@ function connectPlayer(track,autoPlay=false){
     if(widget!==thisWidget)return;
     isPlaying=true;
     hasStartedAudio=true;
+    rememberTrack(track);
     updatePlaybackUI();
-    if(document.getElementById("likes").classList.contains("active")){
-      startLikesProgress();
-    }
+    if(document.getElementById("likes").classList.contains("active"))startLikesProgress();
   });
 
   thisWidget.bind(SC.Widget.Events.PAUSE,()=>{
@@ -565,8 +429,13 @@ function connectPlayer(track,autoPlay=false){
     }else if(document.getElementById("artist").classList.contains("active")){
       playNextArtist();
     }else if(document.getElementById("feed").classList.contains("active")){
-      if(currentTrack<tracks.length-1)changeTrack(1,true);
-      else showToast("Ты прослушал всю ленту!");
+      if(currentTrack<tracks.length-1){
+        changeTrack(1,true);
+      }else{
+        appendRecommendations();
+        if(currentTrack<tracks.length-1)changeTrack(1,true);
+        else showToast("Пока мало данных для новых рекомендаций. Открой ещё пару артистов и лайкни музыку.");
+      }
     }
   });
 }
@@ -584,7 +453,7 @@ function playTrack(track,context){
   hasStartedAudio=true;
 
   if(context==="feed"){
-    const index=tracks.findIndex(item=>item.id===track.id);
+    const index=tracks.findIndex(item=>String(item.id)===String(track.id));
     if(index>=0){
       currentTrack=index;
       feedContent.innerHTML="";
@@ -595,11 +464,126 @@ function playTrack(track,context){
   if(context==="artist")renderArtist();
 }
 
+/* Рекомендации */
+function tokenize(value){
+  return String(value||"")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu," ")
+    .split(/[\s,]+/)
+    .filter(word=>word.length>2);
+}
+
+function trackTags(track){
+  return [
+    ...tokenize(track.genre),
+    ...tokenize(track.tags),
+    ...tokenize(track.tag_list),
+    ...tokenize(track.title)
+  ];
+}
+
+function buildTasteProfile(){
+  const known=allKnownTracks();
+  const liked=known.filter(track=>isLiked(track.id));
+  const history=listeningHistory.map(id=>known.find(t=>String(t.id)===String(id))).filter(Boolean);
+  const seeds=liked.length?liked:(history.length?history.slice(0,8):[tracks[currentTrack]]);
+  const genres={};
+  const tags={};
+  const artists={};
+
+  seeds.forEach(track=>{
+    if(!track)return;
+    const genre=String(track.genre||"").toLowerCase().trim();
+    if(genre)genres[genre]=(genres[genre]||0)+3;
+
+    trackTags(track).forEach(tag=>{
+      tags[tag]=(tags[tag]||0)+1;
+    });
+
+    const artist=String(track.artist||"").toLowerCase().trim();
+    if(artist)artists[artist]=(artists[artist]||0)+2;
+  });
+
+  return {genres,tags,artists,seeds};
+}
+
+function recommendationScore(candidate,profile){
+  let score=0;
+  const genre=String(candidate.genre||"").toLowerCase().trim();
+  if(genre&&profile.genres[genre])score+=profile.genres[genre]*5;
+
+  trackTags(candidate).forEach(tag=>{
+    if(profile.tags[tag])score+=profile.tags[tag]*2;
+  });
+
+  const artist=String(candidate.artist||"").toLowerCase().trim();
+  if(artist&&profile.artists[artist])score+=profile.artists[artist]*3;
+
+  const candidateUser=String(candidate.userId||"");
+  profile.seeds.forEach(seed=>{
+    if(candidateUser&&String(seed.userId||"")===candidateUser)score+=5;
+  });
+
+  return score;
+}
+
+function appendRecommendations(){
+  const pool=allKnownTracks();
+  const profile=buildTasteProfile();
+  const alreadyInFeed=new Set(tracks.map(track=>String(track.id)));
+  const played=new Set(listeningHistory.map(String));
+  const liked=new Set(likedTracks.map(String));
+
+  const candidates=pool.filter(track=>
+    track.url&&
+    !alreadyInFeed.has(String(track.id))&&
+    !played.has(String(track.id))&&
+    !liked.has(String(track.id))
+  );
+
+  if(!candidates.length){
+    if(!recommendationMessageShown){
+      recommendationMessageShown=true;
+      showToast("Пока нет новых треков для рекомендаций");
+    }
+    return 0;
+  }
+
+  candidates.sort((a,b)=>
+    recommendationScore(b,profile)-recommendationScore(a,profile)
+  );
+
+  const selected=candidates.slice(0,12).map(track=>({
+    ...track,
+    recommended:true
+  }));
+
+  selected.forEach(track=>{
+    if(recommendationIds.has(String(track.id)))return;
+    recommendationIds.add(String(track.id));
+    tracks.push(track);
+  });
+
+  if(selected.length){
+    recommendationMessageShown=false;
+    return selected.length;
+  }
+  return 0;
+}
+
 function changeTrack(direction,fromFinish=false){
   if(changing)return;
-  const next=currentTrack+direction;
+
+  let next=currentTrack+direction;
+
+  if(next>=tracks.length&&direction>0){
+    appendRecommendations();
+    next=currentTrack+direction;
+  }
+
   if(next<0||next>=tracks.length){
-    showToast(next<0?"Это первый трек":"Это последний трек");return;
+    showToast(next<0?"Это первый трек":"Пока закончились доступные треки");
+    return;
   }
 
   changing=true;
@@ -618,15 +602,15 @@ function changeTrack(direction,fromFinish=false){
   backButton.style.display=currentTrack>0?"block":"none";
   backButton.textContent="← Вернуть";
   connectPlayer(tracks[currentTrack],hasStartedAudio||fromFinish);
-
   setTimeout(()=>changing=false,370);
 }
 
-/* Свайп вверх в ленте */
+/* Свайп вверх */
 const feed=document.getElementById("feed");
 feed.addEventListener("touchstart",e=>{
   const touch=e.changedTouches[0];
-  touchStartY=touch.screenY;touchStartX=touch.screenX;
+  touchStartY=touch.screenY;
+  touchStartX=touch.screenX;
 },{passive:true});
 
 feed.addEventListener("touchend",e=>{
@@ -634,12 +618,21 @@ feed.addEventListener("touchend",e=>{
   const dy=touchStartY-touch.screenY;
   const dx=touchStartX-touch.screenX;
   if(dy>55&&dy>Math.abs(dx)&&!changing){
-    suppressClick=true;changeTrack(1);
+    suppressClick=true;
+    changeTrack(1);
     setTimeout(()=>suppressClick=false,400);
   }
 },{passive:true});
 
-/* Получение каталога артиста */
+/* Сохранение и загрузка каталога артиста */
+function saveArtistTracks(newTracks){
+  const map=new Map();
+  savedCatalog.forEach(track=>{if(track?.id)map.set(String(track.id),track)});
+  newTracks.forEach(track=>{if(track?.id&&track.url)map.set(String(track.id),track)});
+  savedCatalog=[...map.values()].slice(-1000);
+  saveCatalog();
+}
+
 function loadArtistCatalog(){
   artistCatalog=[];
   catalogLoading=true;
@@ -664,34 +657,41 @@ function loadArtistCatalog(){
 
   document.body.appendChild(iframe);
   catalogWidget=SC.Widget(iframe);
+  const thisCatalogWidget=catalogWidget;
 
-  catalogWidget.bind(SC.Widget.Events.READY,()=>{
-    catalogWidget.getSounds(sounds=>{
+  thisCatalogWidget.bind(SC.Widget.Events.READY,()=>{
+    thisCatalogWidget.getSounds(sounds=>{
+      if(catalogWidget!==thisCatalogWidget)return;
       catalogLoading=false;
       if(!Array.isArray(sounds))sounds=[];
 
-      artistCatalog=sounds.map((sound,index)=>({
-        id:"artist_"+(sound.id||index),
+      artistCatalog=sounds.map(sound=>({
+        id:"artist_"+(sound.id||sound.permalink_url),
         soundId:sound.id,
         url:sound.permalink_url,
         title:sound.title||"Без названия",
         artist:sound.user?.username||currentArtist.name,
         artistUrl:sound.user?.permalink_url||currentArtist.url,
-        artwork:(sound.artwork_url||currentArtist.artwork||"").replace("-large","-t500x500")
+        artwork:(sound.artwork_url||currentArtist.artwork||"").replace("-large","-t500x500"),
+        genre:sound.genre||"",
+        tags:sound.tag_list||"",
+        userId:sound.user?.id||null,
+        duration:sound.duration||0
       })).filter(track=>track.url);
 
+      saveArtistTracks(artistCatalog);
       renderArtist();
 
-      if(!artistCatalog.length){
-        showToast("SoundCloud не отдал список треков");
-      }
+      if(!artistCatalog.length)showToast("SoundCloud не отдал список треков");
+      else showToast("Каталог сохранён · "+artistCatalog.length+" треков");
     });
   });
 }
 
 function openArtist(track){
   if(!track.artistUrl){
-    showToast("Профиль артиста ещё загружается");return;
+    showToast("Профиль артиста ещё загружается");
+    return;
   }
 
   currentArtist={
@@ -703,18 +703,16 @@ function openArtist(track){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById("artist").classList.add("active");
   document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
-
   backButton.style.display="block";
   backButton.textContent="← Назад";
-
   loadArtistCatalog();
 }
 
 function renderArtist(){
   if(!currentArtist)return;
   const content=document.getElementById("artistContent");
-
   const allTracks=[...artistCatalog];
+
   tracks.forEach(track=>{
     if(track.artistUrl&&track.artistUrl.replace(/\/$/,"")===currentArtist.url.replace(/\/$/,"")){
       if(!allTracks.some(item=>item.url===track.url))allTracks.unshift(track);
@@ -727,9 +725,7 @@ function renderArtist(){
       <div class="track-tile-play">▶</div>
       <div class="track-tile-title">${escapeHTML(track.title)}</div>
       <div class="track-tile-artist">${escapeHTML(track.artist)}</div>
-      <button class="track-tile-like ${isLiked(track.id)?"liked":""}" data-like="${escapeHTML(track.id)}">
-        ${isLiked(track.id)?"♥":"♡"}
-      </button>
+      <button class="track-tile-like ${isLiked(track.id)?"liked":""}" data-like="${escapeHTML(track.id)}">${isLiked(track.id)?"♥":"♡"}</button>
     </div>
   `).join("");
 
@@ -742,11 +738,9 @@ function renderArtist(){
       <p>Артист SoundTok</p>
       <a class="artist-link" href="${escapeHTML(currentArtist.url)}" target="_blank">Открыть профиль SoundCloud ↗</a>
     </div>
-
     <div class="artist-section-title">Все треки</div>
     ${catalogLoading?'<p class="empty">Загружаем треки артиста...</p>':""}
-    ${allTracks.length?`<div class="artist-grid">${tiles}</div>`:
-      (!catalogLoading?'<p class="empty">Пока не удалось получить список треков артиста.</p>':"")}
+    ${allTracks.length?`<div class="artist-grid">${tiles}</div>`:(!catalogLoading?'<p class="empty">Пока не удалось получить список треков артиста.</p>':"")}
   `;
 
   content.querySelectorAll(".track-tile").forEach(tile=>{
@@ -760,10 +754,7 @@ function renderArtist(){
   content.querySelectorAll(".track-tile-like").forEach(button=>{
     button.addEventListener("click",e=>{
       e.stopPropagation();
-      const id=button.dataset.like;
-      if(isLiked(id))likedTracks=likedTracks.filter(item=>item!==id);
-      else likedTracks.push(id);
-      saveLikes();renderArtist();
+      toggleLike(button.dataset.like);
     });
   });
 }
@@ -776,9 +767,9 @@ function playNextArtist(){
   else showToast("Это последний трек артиста");
 }
 
-/* Лайки — отдельный экран-плеер */
+/* Лайки включают и сохранённые треки артистов */
 function getLikedTracks(){
-  return tracks.filter(track=>isLiked(track.id));
+  return allKnownTracks().filter(track=>isLiked(track.id));
 }
 
 function renderLikes(){
@@ -792,7 +783,7 @@ function renderLikes(){
     return;
   }
 
-  const activeIsLiked=activePlayedTrack&&liked.some(t=>t.id===activePlayedTrack.id);
+  const activeIsLiked=activePlayedTrack&&liked.some(t=>String(t.id)===String(activePlayedTrack.id));
 
   if(activeIsLiked){
     player.classList.add("visible");
@@ -805,23 +796,11 @@ function renderLikes(){
           <small>${escapeHTML(activePlayedTrack.artist)}</small>
         </div>
       </div>
-
-      <input
-        type="range"
-        class="likes-progress"
-        id="likesProgressSlider"
-        min="0"
-        max="100"
-        value="0"
-        step="1000"
-        aria-label="Перемотка трека"
-      >
-
+      <input type="range" class="likes-progress" id="likesProgressSlider" min="0" max="100" value="0" step="1000" aria-label="Перемотка трека">
       <div class="likes-time-row">
         <span id="likesCurrentTime">0:00</span>
         <span id="likesTotalTime">0:00</span>
       </div>
-
       <div class="likes-player-controls">
         <button id="likesPrev" aria-label="Предыдущий трек">⏮</button>
         <button class="main-play" id="likesToggle" aria-label="Play/Pause">${isPlaying?"Ⅱ":"▶"}</button>
@@ -833,51 +812,37 @@ function renderLikes(){
     player.querySelector("#likesNext").onclick=()=>playLikedRelative(1);
 
     const slider=player.querySelector("#likesProgressSlider");
-
     slider.addEventListener("pointerdown",()=>{likesSeeking=true});
     slider.addEventListener("touchstart",()=>{likesSeeking=true},{passive:true});
-
     slider.addEventListener("input",()=>{
       likesSeeking=true;
       document.getElementById("likesCurrentTime").textContent=formatTime(Number(slider.value));
     });
-
     slider.addEventListener("change",()=>{
       const seekPosition=Number(slider.value);
-      if(widget&&likesDuration){
-        widget.seekTo(seekPosition);
-      }
+      if(widget&&likesDuration)widget.seekTo(seekPosition);
       document.getElementById("likesCurrentTime").textContent=formatTime(seekPosition);
       likesSeeking=false;
       setTimeout(updateLikesProgress,250);
     });
+    slider.addEventListener("pointerup",()=>setTimeout(()=>{likesSeeking=false},150));
+    slider.addEventListener("touchend",()=>setTimeout(()=>{likesSeeking=false},150));
 
-    slider.addEventListener("pointerup",()=>{
-      setTimeout(()=>{likesSeeking=false},150);
-    });
-
-    slider.addEventListener("touchend",()=>{
-      setTimeout(()=>{likesSeeking=false},150);
-    });
-
-    if(isPlaying){
-      startLikesProgress();
-    }else{
-      updateLikesProgress();
-    }
+    if(isPlaying)startLikesProgress();
+    else updateLikesProgress();
   }else{
     player.classList.remove("visible");
     player.innerHTML="";
   }
 
   container.innerHTML=liked.map(track=>`
-    <div class="like-row ${activePlayedTrack?.id===track.id?"active":""}" data-id="${track.id}">
+    <div class="like-row ${String(activePlayedTrack?.id)===String(track.id)?"active":""}" data-id="${escapeHTML(track.id)}">
       <img src="${escapeHTML(track.artwork||"")}" onerror="this.style.opacity='.2'">
       <div class="like-row-info">
         <b>${escapeHTML(track.title)}</b>
         <small>${escapeHTML(track.artist)}</small>
       </div>
-      <button data-remove="${track.id}">♥</button>
+      <button data-remove="${escapeHTML(track.id)}">♥</button>
     </div>
   `).join("");
 
@@ -892,7 +857,7 @@ function renderLikes(){
   container.querySelectorAll("[data-remove]").forEach(button=>{
     button.addEventListener("click",e=>{
       e.stopPropagation();
-      toggleLike(Number(button.dataset.remove));
+      toggleLike(button.dataset.remove);
     });
   });
 }
@@ -900,7 +865,7 @@ function renderLikes(){
 function playLikedRelative(direction){
   const liked=getLikedTracks();
   if(!liked.length)return;
-  let index=liked.findIndex(t=>t.id===activePlayedTrack?.id);
+  let index=liked.findIndex(t=>String(t.id)===String(activePlayedTrack?.id));
   index+=direction;
   if(index<0)index=liked.length-1;
   if(index>=liked.length)index=0;
@@ -910,7 +875,7 @@ function playLikedRelative(direction){
 function playNextLiked(){
   const liked=getLikedTracks();
   if(!liked.length)return;
-  const index=liked.findIndex(t=>t.id===activePlayedTrack?.id);
+  const index=liked.findIndex(t=>String(t.id)===String(activePlayedTrack?.id));
   if(index>=0&&index<liked.length-1)playTrack(liked[index+1],"likes");
   else showToast("Все лайкнутые треки прослушаны");
 }
@@ -918,7 +883,7 @@ function playNextLiked(){
 /* Мини-плеер */
 document.getElementById("miniPlay").addEventListener("click",togglePlayback);
 
-/* Возврат из профиля артиста в ленту */
+/* Возврат из артиста */
 backButton.addEventListener("click",()=>{
   if(document.getElementById("artist").classList.contains("active")){
     document.getElementById("artist").classList.remove("active");
@@ -926,7 +891,7 @@ backButton.addEventListener("click",()=>{
     document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
     document.querySelector('[data-screen="feed"]').classList.add("active");
 
-    if(activePlayedTrack?.id!==tracks[currentTrack].id){
+    if(String(activePlayedTrack?.id)!==String(tracks[currentTrack].id)){
       const shouldPlay=isPlaying;
       connectPlayer(tracks[currentTrack],shouldPlay);
     }
@@ -942,20 +907,15 @@ backButton.addEventListener("click",()=>{
 document.querySelectorAll(".nav-button").forEach(button=>{
   button.addEventListener("click",()=>{
     const target=button.dataset.screen;
-
     document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
     document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
-
     document.getElementById(target).classList.add("active");
     button.classList.add("active");
     backButton.style.display="none";
 
-    if(target==="likes"){
-      renderLikes();
-    }
+    if(target==="likes")renderLikes();
 
-    /* Возвращаем именно текущий трек ленты */
-    if(target==="feed"&&activePlayedTrack?.id!==tracks[currentTrack].id){
+    if(target==="feed"&&String(activePlayedTrack?.id)!==String(tracks[currentTrack].id)){
       const shouldPlay=isPlaying;
       connectPlayer(tracks[currentTrack],shouldPlay);
     }
