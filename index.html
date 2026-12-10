@@ -171,7 +171,7 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
 }
 .like-row.active{outline:1px solid #ff5500}
 
-/* Новый тёмный плеер лайков */
+/* Тёмный плеер лайков */
 .likes-player{
   background:linear-gradient(145deg,#171717,#0d0d0d);
   border:1px solid #292929;
@@ -200,15 +200,29 @@ main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
   color:#a04a20;font-size:9px;font-weight:bold;
   letter-spacing:1.5px;margin-bottom:7px
 }
+
+/* Перемотка */
 .likes-progress{
-  height:3px;background:#292929;border-radius:10px;
-  overflow:hidden;margin-top:14px
+  width:100%;height:5px;margin-top:16px;
+  appearance:none;-webkit-appearance:none;
+  background:#303030;border-radius:10px;
+  outline:none;cursor:pointer;display:block
 }
-.likes-progress-fill{
-  height:100%;width:0%;
-  background:#ff5500;border-radius:10px;
-  transition:width .25s linear
+.likes-progress::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;
+  width:13px;height:13px;border-radius:50%;
+  background:#ff5500;border:2px solid #171717
 }
+.likes-progress::-moz-range-thumb{
+  width:11px;height:11px;border-radius:50%;
+  background:#ff5500;border:2px solid #171717
+}
+.likes-time-row{
+  display:flex;justify-content:space-between;
+  color:#777;font-size:10px;margin-top:7px;
+  font-variant-numeric:tabular-nums
+}
+
 .likes-player-controls{
   display:flex;align-items:center;justify-content:center;
   gap:22px;margin-top:13px
@@ -314,6 +328,8 @@ let catalogWidget=null;
 let catalogLoading=false;
 let activePlayedTrack=null;
 let likesProgressTimer=null;
+let likesSeeking=false;
+let likesDuration=0;
 
 let likedTracks=[];
 try{likedTracks=JSON.parse(localStorage.getItem("soundtok_likes")||"[]")}
@@ -334,6 +350,13 @@ function showToast(message){
   toast.style.display="block";
   clearTimeout(window.toastTimer);
   window.toastTimer=setTimeout(()=>toast.style.display="none",2200);
+}
+
+function formatTime(milliseconds){
+  const seconds=Math.floor((milliseconds||0)/1000);
+  const minutes=Math.floor(seconds/60);
+  const rest=seconds%60;
+  return minutes+":"+String(rest).padStart(2,"0");
 }
 
 function isLiked(id){return likedTracks.includes(id)}
@@ -372,17 +395,27 @@ function updateMiniPlayer(track){
 }
 
 function updateLikesProgress(){
-  if(!widget)return;
-  const fill=document.getElementById("likesProgressFill");
-  if(!fill)return;
+  const currentWidget=widget;
+  if(!currentWidget)return;
 
-  widget.getPosition(position=>{
-    if(!widget)return;
-    widget.getDuration(duration=>{
-      if(!duration)return;
-      const percent=Math.min(100,Math.max(0,(position/duration)*100));
-      const currentFill=document.getElementById("likesProgressFill");
-      if(currentFill)currentFill.style.width=percent+"%";
+  const slider=document.getElementById("likesProgressSlider");
+  if(!slider)return;
+
+  currentWidget.getPosition(position=>{
+    if(widget!==currentWidget)return;
+
+    currentWidget.getDuration(duration=>{
+      if(widget!==currentWidget||!duration)return;
+
+      likesDuration=duration;
+      slider.max=duration;
+
+      if(!likesSeeking){
+        slider.value=position;
+        document.getElementById("likesCurrentTime").textContent=formatTime(position);
+      }
+
+      document.getElementById("likesTotalTime").textContent=formatTime(duration);
     });
   });
 }
@@ -466,6 +499,8 @@ function connectPlayer(track,autoPlay=false){
   widget=null;
   isPlaying=false;
   activePlayedTrack=track;
+  likesSeeking=false;
+  likesDuration=0;
   updateMiniPlayer(track);
 
   const iframe=document.createElement("iframe");
@@ -770,9 +805,23 @@ function renderLikes(){
           <small>${escapeHTML(activePlayedTrack.artist)}</small>
         </div>
       </div>
-      <div class="likes-progress">
-        <div class="likes-progress-fill" id="likesProgressFill"></div>
+
+      <input
+        type="range"
+        class="likes-progress"
+        id="likesProgressSlider"
+        min="0"
+        max="100"
+        value="0"
+        step="1000"
+        aria-label="Перемотка трека"
+      >
+
+      <div class="likes-time-row">
+        <span id="likesCurrentTime">0:00</span>
+        <span id="likesTotalTime">0:00</span>
       </div>
+
       <div class="likes-player-controls">
         <button id="likesPrev" aria-label="Предыдущий трек">⏮</button>
         <button class="main-play" id="likesToggle" aria-label="Play/Pause">${isPlaying?"Ⅱ":"▶"}</button>
@@ -783,7 +832,39 @@ function renderLikes(){
     player.querySelector("#likesPrev").onclick=()=>playLikedRelative(-1);
     player.querySelector("#likesNext").onclick=()=>playLikedRelative(1);
 
-    if(isPlaying)updateLikesProgress();
+    const slider=player.querySelector("#likesProgressSlider");
+
+    slider.addEventListener("pointerdown",()=>{likesSeeking=true});
+    slider.addEventListener("touchstart",()=>{likesSeeking=true},{passive:true});
+
+    slider.addEventListener("input",()=>{
+      likesSeeking=true;
+      document.getElementById("likesCurrentTime").textContent=formatTime(Number(slider.value));
+    });
+
+    slider.addEventListener("change",()=>{
+      const seekPosition=Number(slider.value);
+      if(widget&&likesDuration){
+        widget.seekTo(seekPosition);
+      }
+      document.getElementById("likesCurrentTime").textContent=formatTime(seekPosition);
+      likesSeeking=false;
+      setTimeout(updateLikesProgress,250);
+    });
+
+    slider.addEventListener("pointerup",()=>{
+      setTimeout(()=>{likesSeeking=false},150);
+    });
+
+    slider.addEventListener("touchend",()=>{
+      setTimeout(()=>{likesSeeking=false},150);
+    });
+
+    if(isPlaying){
+      startLikesProgress();
+    }else{
+      updateLikesProgress();
+    }
   }else{
     player.classList.remove("visible");
     player.innerHTML="";
@@ -837,13 +918,19 @@ function playNextLiked(){
 /* Мини-плеер */
 document.getElementById("miniPlay").addEventListener("click",togglePlayback);
 
-/* Возврат */
+/* Возврат из профиля артиста в ленту */
 backButton.addEventListener("click",()=>{
   if(document.getElementById("artist").classList.contains("active")){
     document.getElementById("artist").classList.remove("active");
     document.getElementById("feed").classList.add("active");
     document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
     document.querySelector('[data-screen="feed"]').classList.add("active");
+
+    if(activePlayedTrack?.id!==tracks[currentTrack].id){
+      const shouldPlay=isPlaying;
+      connectPlayer(tracks[currentTrack],shouldPlay);
+    }
+
     backButton.textContent="← Вернуть";
     backButton.style.display=currentTrack>0?"block":"none";
     return;
@@ -855,12 +942,23 @@ backButton.addEventListener("click",()=>{
 document.querySelectorAll(".nav-button").forEach(button=>{
   button.addEventListener("click",()=>{
     const target=button.dataset.screen;
+
     document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
     document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
+
     document.getElementById(target).classList.add("active");
     button.classList.add("active");
     backButton.style.display="none";
-    if(target==="likes")renderLikes();
+
+    if(target==="likes"){
+      renderLikes();
+    }
+
+    /* Возвращаем именно текущий трек ленты */
+    if(target==="feed"&&activePlayedTrack?.id!==tracks[currentTrack].id){
+      const shouldPlay=isPlaying;
+      connectPlayer(tracks[currentTrack],shouldPlay);
+    }
   });
 });
 
