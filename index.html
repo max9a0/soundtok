@@ -9,12 +9,10 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#080808;color:white;font-family:Arial,sans-serif;overflow:hidden}
 header{height:54px;display:flex;align-items:center;justify-content:center;background:#080808;border-bottom:1px solid #222;position:relative;z-index:5}
-.logo{font-size:24px;font-weight:900;letter-spacing:-1px}
-.logo span{color:#ff5500}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px}.logo span{color:#ff5500}
 .back-button{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:#242424;color:white;border:0;border-radius:20px;padding:9px 13px;font-size:14px;font-weight:bold;display:none}
 main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
-.screen{display:none;width:100%;height:100%}
-.screen.active{display:block}
+.screen{display:none;width:100%;height:100%}.screen.active{display:block}
 #feed{overflow:hidden;touch-action:pan-x;position:relative}
 #feedContent{width:100%;height:100%;position:relative;overflow:hidden}
 .feed-card{position:absolute;inset:0;background:#111;overflow:hidden}
@@ -34,8 +32,7 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 .like-button.liked{color:#ff3b65}
 .bottom-nav{height:66px;position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;align-items:center;background:#101010;border-top:1px solid #292929;z-index:10}
 .nav-button{background:none;border:0;color:#888;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px}
-.nav-button span{font-size:23px}
-.nav-button.active{color:#ff5500}
+.nav-button span{font-size:23px}.nav-button.active{color:#ff5500}
 .page-content{padding:18px;height:100%;overflow-y:auto}
 .page-content h2{margin-bottom:17px}
 .search-input{width:100%;padding:15px;background:#202020;border:1px solid #333;border-radius:12px;color:white;font-size:16px;outline:none}
@@ -80,7 +77,6 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 </style>
 </head>
 <body>
-
 <header>
 <button class="back-button" id="backButton">← Вернуть</button>
 <div class="logo">SOUND<span>TOK</span></div>
@@ -88,7 +84,6 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 
 <main>
 <section id="feed" class="screen active"><div id="feedContent"></div></section>
-
 <section id="search" class="screen">
 <div class="page-content">
 <h2>Поиск музыки</h2>
@@ -102,32 +97,18 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 <div id="searchResults"></div>
 </div>
 </section>
-
 <section id="likes" class="screen">
-<div class="page-content">
-<h2>Мои лайки</h2>
-<div id="likesContent"></div>
-</div>
+<div class="page-content"><h2>Мои лайки</h2><div id="likesContent"></div></div>
 </section>
-
 <section id="profile" class="screen">
-<div class="page-content">
-<h2>Профиль</h2>
-<p class="empty">Твой музыкальный профиль SoundTok.</p>
-</div>
+<div class="page-content"><h2>Профиль</h2><p class="empty">Твой музыкальный профиль SoundTok.</p></div>
 </section>
-
-<section id="artist" class="screen">
-<div class="page-content" id="artistContent"></div>
-</section>
+<section id="artist" class="screen"><div class="page-content" id="artistContent"></div></section>
 </main>
 
 <div class="mini-player" id="miniPlayer">
 <img class="mini-cover" id="miniCover" src="" alt="">
-<div class="mini-info">
-<div class="mini-title" id="miniTitle">Трек</div>
-<div class="mini-artist" id="miniArtist">Артист</div>
-</div>
+<div class="mini-info"><div class="mini-title" id="miniTitle">Трек</div><div class="mini-artist" id="miniArtist">Артист</div></div>
 <button class="mini-control" id="miniPlay">▶</button>
 </div>
 
@@ -148,33 +129,17 @@ const seedTracks=[
 ];
 
 const API="https://api.audius.co/v1";
-let tracks=[...seedTracks];
-let currentTrack=0;
-let widget=null;
-let audio=null;
-let isPlaying=false;
-let hasStartedAudio=false;
-let changing=false;
+let tracks=[...seedTracks],currentTrack=0,widget=null,audio=null;
+let isPlaying=false,hasStartedAudio=false,changing=false;
 let touchStartY=0,touchStartX=0,suppressClick=false;
-let activePlayedTrack=null;
-let currentArtist=null;
-let artistCatalog=[];
-let searchKind="tracks";
-let searchTimer=null;
-let searchRequest=0;
-let loadingMore=false;
-let playbackContext="feed";
-let searchQueue=[];
-let searchQueueIndex=-1;
-let playerGeneration=0;
+let activePlayedTrack=null,currentArtist=null,artistCatalog=[];
+let searchKind="tracks",searchTimer=null,searchRequest=0,loadingMore=false;
+let playbackContext="feed",searchQueue=[],searchQueueIndex=-1,playerGeneration=0;
+let feedSnapshot=null,searchSnapshot=null,pendingSeek=null;
 
 function readStorage(key,fallback){
-try{
-const value=JSON.parse(localStorage.getItem(key)||"null");
-return value===null?fallback:value;
-}catch(e){return fallback}
+try{const v=JSON.parse(localStorage.getItem(key)||"null");return v===null?fallback:v}catch(e){return fallback}
 }
-
 let likedTracks=readStorage("soundtok_likes",[]);
 let savedCatalog=readStorage("soundtok_catalog",[]);
 let listeningHistory=readStorage("soundtok_history",[]);
@@ -188,111 +153,87 @@ const backButton=document.getElementById("backButton");
 function escapeHTML(value){
 return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 }
-
 function showToast(message){
-const el=document.getElementById("toast");
-el.textContent=message;
-el.style.display="block";
-clearTimeout(window.toastTimer);
-window.toastTimer=setTimeout(()=>el.style.display="none",2500);
+const el=document.getElementById("toast");el.textContent=message;el.style.display="block";
+clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2500);
 }
-
 function saveLikes(){localStorage.setItem("soundtok_likes",JSON.stringify(likedTracks))}
 function saveCatalog(){localStorage.setItem("soundtok_catalog",JSON.stringify(savedCatalog))}
 function saveHistory(){localStorage.setItem("soundtok_history",JSON.stringify(listeningHistory))}
 function isLiked(id){return likedTracks.some(x=>String(x)===String(id))}
-
 function rememberTrack(track){
 if(!track)return;
 listeningHistory=listeningHistory.filter(x=>String(x)!==String(track.id));
-listeningHistory.unshift(track.id);
-listeningHistory=listeningHistory.slice(0,300);
-saveHistory();
+listeningHistory.unshift(track.id);listeningHistory=listeningHistory.slice(0,300);saveHistory();
 }
-
 function allKnownTracks(){
 const map=new Map();
-[...seedTracks,...savedCatalog,...tracks].forEach(t=>{
-if(t&&t.id&&t.url)map.set(String(t.id),t);
-});
+[...seedTracks,...savedCatalog,...tracks].forEach(t=>{if(t&&t.id&&t.url)map.set(String(t.id),t)});
 return [...map.values()];
 }
-
 function saveTracks(list){
 const map=new Map(savedCatalog.map(t=>[String(t.id),t]));
 list.forEach(t=>{if(t&&t.id&&t.url)map.set(String(t.id),t)});
-savedCatalog=[...map.values()].slice(-1500);
-saveCatalog();
+savedCatalog=[...map.values()].slice(-1500);saveCatalog();
 }
-
 function normalizeAudiusTrack(t){
 if(!t||!t.id)return null;
 const user=t.user||{};
-const artwork=t.artwork?.['480x480']||t.artwork?.['150x150']||user.profile_picture?.['480x480']||"";
-return {
-id:"au_"+t.id,
-audiusId:String(t.id),
-source:"audius",
+return{
+id:"au_"+t.id,audiusId:String(t.id),source:"audius",
 url:"https://audius.co"+(t.permalink||""),
-title:t.title||"Без названия",
-artist:user.name||user.handle||"Неизвестный артист",
-artistId:user.id||"",
-artistUrl:user.handle?"https://audius.co/"+user.handle:"",
-artwork,
-genre:t.genre||"",
-tags:Array.isArray(t.tags)?t.tags.join(" "):(t.tags||""),
-duration:t.duration||0,
-recommended:false
+title:t.title||"Без названия",artist:user.name||user.handle||"Неизвестный артист",
+artistId:user.id||"",artistUrl:user.handle?"https://audius.co/"+user.handle:"",
+artwork:t.artwork?.['480x480']||t.artwork?.['150x150']||user.profile_picture?.['480x480']||"",
+genre:t.genre||"",tags:Array.isArray(t.tags)?t.tags.join(" "):(t.tags||""),
+duration:t.duration||0,recommended:false
 };
 }
-
 function normalizeAudiusUser(u){
-return {
-id:String(u.id),
-name:u.name||u.handle||"Без имени",
-handle:u.handle||"",
+return{id:String(u.id),name:u.name||u.handle||"Без имени",handle:u.handle||"",
 artwork:u.profile_picture?.['480x480']||u.profile_picture?.['150x150']||"",
-followers:u.follower_count||0,
-url:u.handle?"https://audius.co/"+u.handle:""
-};
+followers:u.follower_count||0,url:u.handle?"https://audius.co/"+u.handle:""};
 }
-
 async function apiRequest(path,params={}){
 const url=new URL(API+path);
-Object.entries(params).forEach(([k,v])=>{
-if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,v);
-});
+Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,v)});
 const response=await fetch(url.toString());
 if(!response.ok)throw new Error("Audius API: "+response.status);
-const json=await response.json();
-if(json&&json.data!==undefined)return json.data;
-return [];
+const json=await response.json();return json&&json.data!==undefined?json.data:[];
+}
+
+/* Снимок текущего плеера: позиция и состояние */
+function captureSnapshot(context){
+if(!activePlayedTrack||playbackContext!==context)return;
+const snapshot={track:activePlayedTrack,position:0,wasPlaying:isPlaying};
+if(audio&&activePlayedTrack.source==="audius"){
+snapshot.position=audio.currentTime||0;
+if(context==="feed")feedSnapshot=snapshot;else searchSnapshot=snapshot;
+return;
+}
+if(widget){
+const currentWidget=widget;
+const generation=playerGeneration;
+currentWidget.getPosition(position=>{
+if(generation!==playerGeneration||widget!==currentWidget)return;
+snapshot.position=(Number(position)||0)/1000;
+if(context==="feed")feedSnapshot=snapshot;else searchSnapshot=snapshot;
+});
+}else{
+if(context==="feed")feedSnapshot=snapshot;else searchSnapshot=snapshot;
+}
 }
 
 /* Плеер */
 function stopPlayers(){
 playerGeneration++;
-const oldWidget=widget;
-const oldAudio=audio;
-widget=null;
-audio=null;
-
-if(oldWidget){
-try{oldWidget.pause()}catch(e){}
-}
-if(oldAudio){
-try{
-oldAudio.pause();
-oldAudio.removeAttribute("src");
-oldAudio.load();
-}catch(e){}
-}
-const old=document.getElementById("soundPlayer");
-if(old)old.remove();
-
+const oldWidget=widget,oldAudio=audio;
+widget=null;audio=null;
+if(oldWidget){try{oldWidget.pause()}catch(e){}}
+if(oldAudio){try{oldAudio.pause();oldAudio.removeAttribute("src");oldAudio.load()}catch(e){}}
+const old=document.getElementById("soundPlayer");if(old)old.remove();
 isPlaying=false;
 }
-
 function updateMiniPlayer(track){
 if(!track)return;
 document.getElementById("miniPlayer").classList.add("visible");
@@ -301,85 +242,68 @@ document.getElementById("miniArtist").textContent=track.artist||"Неизвес�
 document.getElementById("miniCover").src=track.artwork||"";
 document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
 }
-
 function updatePlaybackUI(){
 document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
-
 const hint=feedContent.querySelector(".feed-card .play-hint");
 const cover=feedContent.querySelector(".feed-card .cover");
 if(hint)hint.style.display=isPlaying?"none":"block";
 if(cover)cover.classList.toggle("playing",isPlaying);
-
 if(activePlayedTrack)updateMiniPlayer(activePlayedTrack);
-
-document.querySelectorAll(".result-row[data-id]").forEach(row=>{
+document.querySelectorAll(".result-row[data-kind='track']").forEach(row=>{
 const active=String(row.dataset.id)===String(activePlayedTrack?.id);
 row.classList.toggle("active",active);
-const icon=row.querySelector(".result-play");
-if(icon&&row.dataset.kind==="track"&&active)icon.textContent=isPlaying?"Ⅱ":"▶";
-else if(icon&&row.dataset.kind==="track")icon.textContent="▶";
+const icon=row.querySelector(".result-play");if(icon)icon.textContent=active&&isPlaying?"Ⅱ":"▶";
 });
 }
 
-function connectPlayer(track,autoPlay=false){
+function connectPlayer(track,autoPlay=false,restore=null){
 stopPlayers();
 const generation=playerGeneration;
 activePlayedTrack=track;
 updateMiniPlayer(track);
+pendingSeek=restore?{position:restore.position||0,wasPlaying:!!restore.wasPlaying}:null;
 
 if(track.source==="audius"){
-const player=new Audio();
-audio=player;
-player.preload="none";
+const player=new Audio();audio=player;player.preload="none";
 player.src=API+"/tracks/"+encodeURIComponent(track.audiusId||String(track.id).replace("au_",""))+"/stream";
-
+player.addEventListener("loadedmetadata",()=>{
+if(generation!==playerGeneration||audio!==player)return;
+if(pendingSeek){
+try{player.currentTime=Math.max(0,pendingSeek.position)}catch(e){}
+const shouldPlay=pendingSeek.wasPlaying;pendingSeek=null;
+if(shouldPlay)player.play().catch(()=>showToast("Нажми ▶ для запуска музыки"));
+}
+});
 player.addEventListener("play",()=>{
 if(generation!==playerGeneration||audio!==player)return;
-isPlaying=true;
-hasStartedAudio=true;
-rememberTrack(track);
-updatePlaybackUI();
+isPlaying=true;hasStartedAudio=true;rememberTrack(track);updatePlaybackUI();
 });
 player.addEventListener("pause",()=>{
 if(generation!==playerGeneration||audio!==player)return;
-isPlaying=false;
-updatePlaybackUI();
+isPlaying=false;updatePlaybackUI();
 });
 player.addEventListener("ended",()=>{
 if(generation!==playerGeneration||audio!==player)return;
-isPlaying=false;
-updatePlaybackUI();
-onTrackFinished();
+isPlaying=false;updatePlaybackUI();onTrackFinished();
 });
 player.addEventListener("error",()=>{
 if(generation!==playerGeneration||audio!==player)return;
-isPlaying=false;
-updatePlaybackUI();
-showToast("Не удалось воспроизвести этот трек");
+isPlaying=false;updatePlaybackUI();showToast("Не удалось воспроизвести этот трек");
 });
-
-if(autoPlay){
-player.play().catch(()=>{
-if(generation===playerGeneration&&audio===player){
-showToast("Нажми ▶ для запуска музыки");
-}
+if(autoPlay&&!restore)player.play().catch(()=>{
+if(generation===playerGeneration&&audio===player)showToast("Нажми ▶ для запуска музыки");
 });
-}
 return;
 }
 
 const iframe=document.createElement("iframe");
-iframe.id="soundPlayer";
-iframe.allow="autoplay";
+iframe.id="soundPlayer";iframe.allow="autoplay";
 iframe.src="https://w.soundcloud.com/player/?url="+encodeURIComponent(track.url)+
-"&color=%23ff5500&auto_play="+(autoPlay?"true":"false")+
+"&color=%23ff5500&auto_play="+(autoPlay&&!restore?"true":"false")+
 "&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false";
 document.body.appendChild(iframe);
-
 if(!window.SC){showToast("SoundCloud загружается");return}
-const newWidget=SC.Widget(iframe);
-widget=newWidget;
-
+const newWidget=SC.Widget(iframe);widget=newWidget;
 newWidget.bind(SC.Widget.Events.READY,()=>{
 if(generation!==playerGeneration||widget!==newWidget)return;
 newWidget.getCurrentSound(sound=>{
@@ -394,208 +318,126 @@ track.userId=sound.user?.id||track.userId||null;
 if(track===tracks[currentTrack])updateCardInfo();
 updateMiniPlayer(track);
 });
-if(autoPlay)newWidget.play();
+if(restore){
+newWidget.seekTo(Math.max(0,restore.position||0)*1000);
+if(restore.wasPlaying)newWidget.play();
+}else if(autoPlay)newWidget.play();
 });
-
 newWidget.bind(SC.Widget.Events.PLAY,()=>{
 if(generation!==playerGeneration||widget!==newWidget)return;
-isPlaying=true;
-hasStartedAudio=true;
-rememberTrack(track);
-updatePlaybackUI();
+isPlaying=true;hasStartedAudio=true;rememberTrack(track);updatePlaybackUI();
 });
 newWidget.bind(SC.Widget.Events.PAUSE,()=>{
 if(generation!==playerGeneration||widget!==newWidget)return;
-isPlaying=false;
-updatePlaybackUI();
+isPlaying=false;updatePlaybackUI();
 });
 newWidget.bind(SC.Widget.Events.FINISH,()=>{
 if(generation!==playerGeneration||widget!==newWidget)return;
-isPlaying=false;
-updatePlaybackUI();
-onTrackFinished();
+isPlaying=false;updatePlaybackUI();onTrackFinished();
 });
 }
 
 function togglePlayback(){
 if(!activePlayedTrack){showToast("Сначала выбери трек");return}
-
 if(activePlayedTrack.source==="audius"&&audio){
-if(isPlaying)audio.pause();
-else audio.play().catch(()=>showToast("Не удалось запустить трек"));
+if(isPlaying)audio.pause();else audio.play().catch(()=>showToast("Не удалось запустить трек"));
 return;
 }
-
 if(!widget){showToast("Подожди загрузки трека");return}
-if(isPlaying)widget.pause();
-else{widget.play();hasStartedAudio=true}
+if(isPlaying)widget.pause();else{widget.play();hasStartedAudio=true}
 }
-
 function playSearchTrack(track,list){
 if(!track)return;
 searchQueue=list&&list.length?list:[track];
 searchQueueIndex=searchQueue.findIndex(t=>String(t.id)===String(track.id));
 if(searchQueueIndex<0)searchQueueIndex=0;
-playbackContext="search";
-saveTracks([track]);
-connectPlayer(track,true);
-updatePlaybackUI();
+playbackContext="search";saveTracks([track]);connectPlayer(track,true);updatePlaybackUI();
 }
-
 function playNextSearchTrack(){
 if(!searchQueue.length)return;
 searchQueueIndex++;
-if(searchQueueIndex>=searchQueue.length){
-showToast("В поиске больше нет треков");
-searchQueueIndex=searchQueue.length-1;
-return;
+if(searchQueueIndex>=searchQueue.length){showToast("В поиске больше нет треков");searchQueueIndex=searchQueue.length-1;return}
+connectPlayer(searchQueue[searchQueueIndex],true);updatePlaybackUI();
 }
-connectPlayer(searchQueue[searchQueueIndex],true);
-updatePlaybackUI();
-}
-
 function onTrackFinished(){
-if(playbackContext==="search"){
-playNextSearchTrack();
-return;
-}
-if(playbackContext==="likes"){
-playNextLiked();
-return;
-}
-if(playbackContext==="feed"){
-changeTrack(1,true);
-}
+if(playbackContext==="search"){playNextSearchTrack();return}
+if(playbackContext==="likes"){playNextLiked();return}
+if(playbackContext==="feed")changeTrack(1,true);
 }
 
-/* Карточки ленты */
+/* Лента */
 function createCard(index,animation=false){
-const track=tracks[index];
-const card=document.createElement("div");
-card.className="feed-card";
-if(animation)card.classList.add("enter-up");
+const track=tracks[index],card=document.createElement("div");
+card.className="feed-card";if(animation)card.classList.add("enter-up");
 card.innerHTML=`
 <div class="cover" style="${track.artwork?`background-image:url('${escapeHTML(track.artwork)}')`:""}"></div>
 <div class="shade"></div>
 ${track.recommended?'<div class="recommend-label">✦ ПОДОБРАНО ДЛЯ ТЕБЯ</div>':""}
 <div class="source-label">${track.source==="audius"?"AUDIUS":"SOUNDCLOUD"}</div>
-<div class="play-hint">▶</div>
-<div class="card-touch"></div>
+<div class="play-hint">▶</div><div class="card-touch"></div>
 <button class="like-button ${isLiked(track.id)?"liked":""}">${isLiked(track.id)?"♥":"♡"}</button>
-<div class="track-info">
-<div class="track-title">${escapeHTML(track.title)}</div>
-<div class="track-artist">${escapeHTML(track.artist)}</div>
-</div>`;
+<div class="track-info"><div class="track-title">${escapeHTML(track.title)}</div><div class="track-artist">${escapeHTML(track.artist)}</div></div>`;
 card.querySelector(".card-touch").onclick=()=>{
 if(suppressClick||changing)return;
-if(String(activePlayedTrack?.id)!==String(track.id)){
-playbackContext="feed";
-connectPlayer(track,true);
-}else togglePlayback();
+if(String(activePlayedTrack?.id)!==String(track.id)){playbackContext="feed";connectPlayer(track,true)}else togglePlayback();
 };
-card.querySelector(".like-button").onclick=e=>{
-e.stopPropagation();
-toggleLike(track.id);
-};
-card.querySelector(".track-artist").onclick=e=>{
-e.stopPropagation();
-openArtist(track);
-};
+card.querySelector(".like-button").onclick=e=>{e.stopPropagation();toggleLike(track.id)};
+card.querySelector(".track-artist").onclick=e=>{e.stopPropagation();openArtist(track)};
 return card;
 }
-
 function updateCardInfo(){
-const card=feedContent.querySelector(".feed-card");
-if(!card)return;
+const card=feedContent.querySelector(".feed-card");if(!card)return;
 const track=tracks[currentTrack];
 card.querySelector(".track-title").textContent=track.title;
 card.querySelector(".track-artist").textContent=track.artist;
-const cover=card.querySelector(".cover");
-if(track.artwork)cover.style.backgroundImage=`url("${track.artwork}")`;
+const cover=card.querySelector(".cover");if(track.artwork)cover.style.backgroundImage=`url("${track.artwork}")`;
 updatePlaybackUI();
 }
-
 function addToFeed(track,playNow=true){
 if(!track)return;
 let index=tracks.findIndex(t=>String(t.id)===String(track.id));
-if(index<0){
-tracks.push(track);
-index=tracks.length-1;
-}
+if(index<0){tracks.push(track);index=tracks.length-1}
 if(playNow){
-playbackContext="feed";
-currentTrack=index;
-feedContent.innerHTML="";
-feedContent.appendChild(createCard(index));
-connectPlayer(track,true);
+playbackContext="feed";currentTrack=index;feedContent.innerHTML="";
+feedContent.appendChild(createCard(index));connectPlayer(track,true);
 backButton.style.display=currentTrack>0?"block":"none";
 }
 }
-
 async function loadMoreFeed(){
-if(loadingMore)return 0;
-loadingMore=true;
+if(loadingMore)return 0;loadingMore=true;
 try{
 const data=await apiRequest("/tracks/trending",{limit:30});
 const fresh=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolean);
 const existing=new Set(tracks.map(t=>String(t.id)));
 const additions=fresh.filter(t=>!existing.has(String(t.id)));
-additions.forEach(t=>tracks.push(t));
-saveTracks(additions);
-loadingMore=false;
-return additions.length;
-}catch(e){
-loadingMore=false;
-showToast("Не удалось загрузить музыку Audius");
-return 0;
+additions.forEach(t=>tracks.push(t));saveTracks(additions);loadingMore=false;return additions.length;
+}catch(e){loadingMore=false;showToast("Не удалось загрузить музыку Audius");return 0}
 }
-}
-
 async function changeTrack(direction,fromFinish=false){
 if(changing)return;
 let next=currentTrack+direction;
 if(next>=tracks.length&&direction>0){
-changing=true;
-showToast("Ищем новую музыку...");
-await loadMoreFeed();
-changing=false;
-next=currentTrack+direction;
+changing=true;showToast("Ищем новую музыку...");await loadMoreFeed();changing=false;next=currentTrack+direction;
 }
-if(next<0||next>=tracks.length){
-showToast(next<0?"Это первый трек":"Пока не удалось найти новые треки");
-return;
-}
-changing=true;
-playbackContext="feed";
-const old=feedContent.querySelector(".feed-card");
-if(old&&direction>0)old.classList.add("exit-up");
+if(next<0||next>=tracks.length){showToast(next<0?"Это первый трек":"Пока не удалось найти новые треки");return}
+changing=true;playbackContext="feed";
+const old=feedContent.querySelector(".feed-card");if(old&&direction>0)old.classList.add("exit-up");
 currentTrack=next;
-const newCard=createCard(currentTrack,direction>0);
-feedContent.appendChild(newCard);
+const newCard=createCard(currentTrack,direction>0);feedContent.appendChild(newCard);
 if(direction>0)requestAnimationFrame(()=>requestAnimationFrame(()=>newCard.classList.add("animate")));
 if(old)setTimeout(()=>old.remove(),350);
-backButton.style.display=currentTrack>0?"block":"none";
-backButton.textContent="← Вернуть";
+backButton.style.display=currentTrack>0?"block":"none";backButton.textContent="← Вернуть";
 connectPlayer(tracks[currentTrack],hasStartedAudio||fromFinish);
 setTimeout(()=>changing=false,370);
 }
 
-/* Поиск Audius */
-function setSearchStatus(message){
-document.getElementById("searchStatus").textContent=message;
-}
-
+/* Поиск */
+function setSearchStatus(message){document.getElementById("searchStatus").textContent=message}
 async function runSearch(){
 const query=document.getElementById("searchInput").value.trim();
-const results=document.getElementById("searchResults");
-const request=++searchRequest;
-if(!query){
-results.innerHTML="";
-setSearchStatus("Введи название или имя исполнителя.");
-return;
-}
-setSearchStatus("Ищем в каталоге Audius...");
-results.innerHTML="";
+const results=document.getElementById("searchResults"),request=++searchRequest;
+if(!query){results.innerHTML="";setSearchStatus("Введи название или имя исполнителя.");return}
+setSearchStatus("Ищем в каталоге Audius...");results.innerHTML="";
 try{
 let data=[];
 if(searchKind==="tracks"){
@@ -605,87 +447,61 @@ data=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolean);
 data=await apiRequest("/users/search",{query,limit:25,sort_method:"relevant"});
 data=(Array.isArray(data)?data:[]).map(normalizeAudiusUser);
 }else{
-data=await apiRequest("/playlists/search",{query,limit:25});
-data=Array.isArray(data)?data:[];
+data=await apiRequest("/playlists/search",{query,limit:25});data=Array.isArray(data)?data:[];
 }
 if(request!==searchRequest)return;
-if(!data.length){
-setSearchStatus("Ничего не найдено. Попробуй другой запрос.");
-return;
-}
+if(!data.length){setSearchStatus("Ничего не найдено. Попробуй другой запрос.");return}
 setSearchStatus("Найдено: "+data.length);
-
 if(searchKind==="tracks"){
-saveTracks(data);
-searchQueue=data;
+saveTracks(data);searchQueue=data;
 results.innerHTML=data.map(t=>`
 <div class="result-row" data-id="${escapeHTML(t.id)}" data-kind="track">
 <img src="${escapeHTML(t.artwork)}" onerror="this.style.opacity='.2'">
 <div class="result-info"><b>${escapeHTML(t.title)}</b><small>${escapeHTML(t.artist)}</small><div class="result-tag">Трек · Audius</div></div>
-<div class="result-play">▶</div>
-</div>`).join("");
-
+<div class="result-play">▶</div></div>`).join("");
 results.querySelectorAll(".result-row").forEach(row=>{
 row.onclick=()=>{
-const track=data.find(t=>String(t.id)===row.dataset.id);
-if(!track)return;
-if(String(activePlayedTrack?.id)===String(track.id)){
-togglePlayback();
-}else{
-playSearchTrack(track,data);
-}
+const track=data.find(t=>String(t.id)===row.dataset.id);if(!track)return;
+if(String(activePlayedTrack?.id)===String(track.id)&&playbackContext==="search")togglePlayback();
+else playSearchTrack(track,data);
 updatePlaybackUI();
 };
 });
 updatePlaybackUI();
-
 }else if(searchKind==="users"){
 results.innerHTML=data.map(u=>`
 <div class="result-row" data-id="${escapeHTML(u.id)}">
 <img src="${escapeHTML(u.artwork)}" onerror="this.style.opacity='.2'">
 <div class="result-info"><b>${escapeHTML(u.name)}</b><small>@${escapeHTML(u.handle)}</small><div class="result-tag">Артист · ${Number(u.followers).toLocaleString("ru-RU")} подписчиков</div></div>
-<div class="result-play">›</div>
-</div>`).join("");
+<div class="result-play">›</div></div>`).join("");
 results.querySelectorAll(".result-row").forEach(row=>{
-row.onclick=()=>{
-const user=data.find(u=>String(u.id)===row.dataset.id);
-if(user)openAudiusArtist(user);
-};
+row.onclick=()=>{const user=data.find(u=>String(u.id)===row.dataset.id);if(user)openAudiusArtist(user)};
 });
 }else{
 results.innerHTML=data.map(p=>{
-const id=p.id||"";
-const image=p.artwork?.['480x480']||p.artwork?.['150x150']||"";
+const id=p.id||"",image=p.artwork?.['480x480']||p.artwork?.['150x150']||"";
 return `<div class="result-row" data-id="${escapeHTML(id)}">
 <img src="${escapeHTML(image)}" onerror="this.style.opacity='.2'">
 <div class="result-info"><b>${escapeHTML(p.playlist_name||p.title||"Плейлист")}</b><small>${escapeHTML(p.user?.name||"Audius")}</small><div class="result-tag">Плейлист · ${p.track_count||0} треков</div></div>
 <div class="result-play">▶</div></div>`;
 }).join("");
 results.querySelectorAll(".result-row").forEach(row=>{
-row.onclick=()=>{
-const playlist=data.find(p=>String(p.id)===row.dataset.id);
-if(playlist)openPlaylist(playlist);
-};
+row.onclick=()=>{const playlist=data.find(p=>String(p.id)===row.dataset.id);if(playlist)openPlaylist(playlist)};
 });
 }
 }catch(e){
 if(request!==searchRequest)return;
 setSearchStatus("Не удалось выполнить поиск. Попробуй ещё раз.");
-showToast("Ошибка соединения с Audius");
-console.error(e);
+showToast("Ошибка соединения с Audius");console.error(e);
 }
 }
-
 document.getElementById("searchInput").addEventListener("input",()=>{
-clearTimeout(searchTimer);
-searchTimer=setTimeout(runSearch,450);
+clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,450);
 });
 document.querySelectorAll(".search-tab").forEach(button=>{
 button.onclick=()=>{
 document.querySelectorAll(".search-tab").forEach(b=>b.classList.remove("active"));
-button.classList.add("active");
-searchKind=button.dataset.kind;
-runSearch();
+button.classList.add("active");searchKind=button.dataset.kind;runSearch();
 };
 });
 
@@ -695,38 +511,24 @@ currentArtist={...user,source:"audius"};
 document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
 document.getElementById("artist").classList.add("active");
 document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
-backButton.style.display="block";
-backButton.textContent="← Назад";
-artistCatalog=[];
-renderArtist();
+backButton.style.display="block";backButton.textContent="← Назад";
+artistCatalog=[];renderArtist();
 try{
 const data=await apiRequest("/users/"+encodeURIComponent(user.id)+"/tracks",{limit:50});
 artistCatalog=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolean);
-saveTracks(artistCatalog);
-renderArtist();
+saveTracks(artistCatalog);renderArtist();
 if(!artistCatalog.length)showToast("У артиста пока нет публичных треков");
-}catch(e){
-showToast("Не удалось загрузить треки артиста");
+}catch(e){showToast("Не удалось загрузить треки артиста")}
 }
-}
-
 function openSoundCloudArtist(track){
-currentArtist={
-name:track.artist,
-url:track.artistUrl,
-artwork:track.artwork,
-source:"soundcloud"
-};
+currentArtist={name:track.artist,url:track.artistUrl,artwork:track.artwork,source:"soundcloud"};
 document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
 document.getElementById("artist").classList.add("active");
 document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
-backButton.style.display="block";
-backButton.textContent="← Назад";
-artistCatalog=[];
-renderArtist();
+backButton.style.display="block";backButton.textContent="← Назад";
+artistCatalog=[];renderArtist();
 const iframe=document.createElement("iframe");
-iframe.id="catalogPlayer";
-iframe.style.cssText="position:fixed;width:1px;height:1px;left:-10px;opacity:0";
+iframe.id="catalogPlayer";iframe.style.cssText="position:fixed;width:1px;height:1px;left:-10px;opacity:0";
 iframe.src="https://w.soundcloud.com/player/?url="+encodeURIComponent(track.artistUrl)+"&auto_play=false";
 document.body.appendChild(iframe);
 const check=()=>{
@@ -741,46 +543,34 @@ artistUrl:s.user?.permalink_url||track.artistUrl,
 artwork:(s.artwork_url||"").replace("-large","-t500x500"),
 genre:s.genre||"",tags:s.tag_list||""
 })).filter(t=>t.url);
-saveTracks(artistCatalog);
-renderArtist();
-iframe.remove();
+saveTracks(artistCatalog);renderArtist();iframe.remove();
 });
 });
 };
 setTimeout(check,700);
 }
-
 function openArtist(track){
 if(track.source==="audius"){
-openAudiusArtist({
-id:track.artistId,
-name:track.artist,
-handle:(track.artistUrl||"").split("/").pop(),
-artwork:track.artwork
-});
+openAudiusArtist({id:track.artistId,name:track.artist,handle:(track.artistUrl||"").split("/").pop(),artwork:track.artwork});
 }else{
 if(!track.artistUrl){showToast("Профиль артиста ещё загружается");return}
 openSoundCloudArtist(track);
 }
 }
-
 function renderArtist(){
 if(!currentArtist)return;
-const content=document.getElementById("artistContent");
-const isAudius=currentArtist.source==="audius";
+const content=document.getElementById("artistContent"),isAudius=currentArtist.source==="audius";
 const tiles=artistCatalog.map(t=>`
 <div class="track-tile" data-id="${escapeHTML(t.id)}">
 <img class="track-tile-cover" src="${escapeHTML(t.artwork||"")}" onerror="this.style.opacity='.2'">
-<div class="track-tile-play">▶</div>
-<div class="track-tile-title">${escapeHTML(t.title)}</div>
+<div class="track-tile-play">▶</div><div class="track-tile-title">${escapeHTML(t.title)}</div>
 <div class="track-tile-artist">${escapeHTML(t.artist)}</div>
 <button class="track-tile-like ${isLiked(t.id)?"liked":""}" data-like="${escapeHTML(t.id)}">${isLiked(t.id)?"♥":"♡"}</button>
 </div>`).join("");
 content.innerHTML=`
 <div class="artist-heading">
 <div class="artist-avatar">${currentArtist.artwork?`<img src="${escapeHTML(currentArtist.artwork)}">`:escapeHTML((currentArtist.name||"?").charAt(0).toUpperCase())}</div>
-<h2>${escapeHTML(currentArtist.name)}</h2>
-<p>Артист ${isAudius?"Audius":"SoundCloud"}</p>
+<h2>${escapeHTML(currentArtist.name)}</h2><p>Артист ${isAudius?"Audius":"SoundCloud"}</p>
 <a class="artist-link" href="${escapeHTML(currentArtist.url||"")}" target="_blank">Открыть профиль ↗</a>
 </div>
 <h3 style="margin:18px 0">Все треки</h3>
@@ -804,45 +594,28 @@ try{
 const data=await apiRequest("/playlists/"+encodeURIComponent(playlist.id)+"/tracks",{limit:50});
 const list=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolean);
 if(!list.length){showToast("В плейлисте нет доступных треков");return}
-saveTracks(list);
-tracks.push(...list.filter(t=>!tracks.some(x=>String(x.id)===String(t.id))));
-searchQueue=list;
-playSearchTrack(list[0],list);
+saveTracks(list);tracks.push(...list.filter(t=>!tracks.some(x=>String(x.id)===String(t.id))));
+searchQueue=list;playSearchTrack(list[0],list);
 showToast("Плейлист загружен · "+list.length+" треков");
 }catch(e){showToast("Не удалось загрузить плейлист")}
 }
 
 /* Лайки */
 function toggleLike(id){
-if(isLiked(id)){
-likedTracks=likedTracks.filter(x=>String(x)!==String(id));
-showToast("Лайк убран");
-}else{
-likedTracks.push(id);
-showToast("Добавлено в лайки ❤️");
-}
+if(isLiked(id)){likedTracks=likedTracks.filter(x=>String(x)!==String(id));showToast("Лайк убран")}
+else{likedTracks.push(id);showToast("Добавлено в лайки ❤️")}
 saveLikes();
 const card=feedContent.querySelector(".feed-card");
 if(card&&tracks[currentTrack]&&String(tracks[currentTrack].id)===String(id)){
-const b=card.querySelector(".like-button");
-b.textContent=isLiked(id)?"♥":"♡";
-b.classList.toggle("liked",isLiked(id));
+const b=card.querySelector(".like-button");b.textContent=isLiked(id)?"♥":"♡";b.classList.toggle("liked",isLiked(id));
 }
 if(document.getElementById("likes").classList.contains("active"))renderLikes();
 if(document.getElementById("artist").classList.contains("active"))renderArtist();
 }
-
-function getLikedTracks(){
-return allKnownTracks().filter(t=>isLiked(t.id));
-}
-
+function getLikedTracks(){return allKnownTracks().filter(t=>isLiked(t.id))}
 function renderLikes(){
-const container=document.getElementById("likesContent");
-const liked=getLikedTracks();
-if(!liked.length){
-container.innerHTML='<p class="empty">Здесь пока пусто.<br>Лайкай музыку в ленте!</p>';
-return;
-}
+const container=document.getElementById("likesContent"),liked=getLikedTracks();
+if(!liked.length){container.innerHTML='<p class="empty">Здесь пока пусто.<br>Лайкай музыку в ленте!</p>';return}
 container.innerHTML=liked.map(t=>`
 <div class="like-row ${String(activePlayedTrack?.id)===String(t.id)?"active":""}" data-id="${escapeHTML(t.id)}">
 <img src="${escapeHTML(t.artwork||"")}" onerror="this.style.opacity='.2'">
@@ -853,50 +626,66 @@ container.querySelectorAll(".like-row").forEach(row=>{
 row.onclick=e=>{
 if(e.target.closest("[data-remove]"))return;
 const t=liked.find(x=>String(x.id)===row.dataset.id);
-if(t){
-playbackContext="likes";
-const i=liked.findIndex(x=>String(x.id)===String(t.id));
-searchQueue=liked;
-searchQueueIndex=i;
-connectPlayer(t,true);
-}
+if(t){playbackContext="likes";const i=liked.findIndex(x=>String(x.id)===String(t.id));searchQueue=liked;searchQueueIndex=i;connectPlayer(t,true)}
 };
 });
-container.querySelectorAll("[data-remove]").forEach(b=>{
-b.onclick=e=>{e.stopPropagation();toggleLike(b.dataset.remove)};
-});
+container.querySelectorAll("[data-remove]").forEach(b=>{b.onclick=e=>{e.stopPropagation();toggleLike(b.dataset.remove)}});
 }
-
 function playNextLiked(){
-const liked=getLikedTracks();
-const i=liked.findIndex(t=>String(t.id)===String(activePlayedTrack?.id));
-if(i>=0&&i<liked.length-1){
-const t=liked[i+1];
-searchQueue=liked;
-searchQueueIndex=i+1;
-playbackContext="likes";
-connectPlayer(t,true);
-}else showToast("Все лайкнутые треки прослушаны");
+const liked=getLikedTracks(),i=liked.findIndex(t=>String(t.id)===String(activePlayedTrack?.id));
+if(i>=0&&i<liked.length-1){const t=liked[i+1];searchQueue=liked;searchQueueIndex=i+1;playbackContext="likes";connectPlayer(t,true)}
+else showToast("Все лайкнутые треки прослушаны");
 }
 
-/* Навигация */
+/* Восстановление контекста */
+function restoreContext(context){
+const snapshot=context==="feed"?feedSnapshot:searchSnapshot;
+if(!snapshot||!snapshot.track)return false;
+if(context==="feed"){
+let index=tracks.findIndex(t=>String(t.id)===String(snapshot.track.id));
+if(index<0){tracks.push(snapshot.track);index=tracks.length-1}
+currentTrack=index;
+feedContent.innerHTML="";
+feedContent.appendChild(createCard(index));
+backButton.style.display=index>0?"block":"none";
+backButton.textContent="← Вернуть";
+}
+playbackContext=context;
+connectPlayer(snapshot.track,false,snapshot);
+return true;
+}
+
+/* Навигация: запоминаем старый экран и восстанавливаем нужный плеер */
 function switchScreen(target){
+const current=document.querySelector(".screen.active")?.id;
+
+if(current==="feed"&&target!=="feed"&&playbackContext==="feed"){
+captureSnapshot("feed");
+}
+if(current==="search"&&target!=="search"&&playbackContext==="search"){
+captureSnapshot("search");
+}
+
 document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
 document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
 document.getElementById(target).classList.add("active");
 const nav=document.querySelector('[data-screen="'+target+'"]');
 if(nav)nav.classList.add("active");
 backButton.style.display="none";
+
 if(target==="likes")renderLikes();
+
 if(target==="feed"&&playbackContext!=="feed"){
-if(tracks[currentTrack])playbackContext="feed";
+restoreContext("feed");
+}
+if(target==="search"&&playbackContext!=="search"&&searchSnapshot){
+restoreContext("search");
 }
 }
 
 document.querySelectorAll(".nav-button").forEach(button=>{
 button.onclick=()=>switchScreen(button.dataset.screen);
 });
-
 document.getElementById("miniPlay").onclick=togglePlayback;
 
 backButton.onclick=()=>{
@@ -909,29 +698,22 @@ return;
 if(currentTrack>0)changeTrack(-1);
 };
 
-/* Свайп вверх только в ленте */
+/* Свайп вверх */
 const feed=document.getElementById("feed");
 feed.addEventListener("touchstart",e=>{
-touchStartY=e.changedTouches[0].screenY;
-touchStartX=e.changedTouches[0].screenX;
+touchStartY=e.changedTouches[0].screenY;touchStartX=e.changedTouches[0].screenX;
 },{passive:true});
 feed.addEventListener("touchend",e=>{
-const dy=touchStartY-e.changedTouches[0].screenY;
-const dx=touchStartX-e.changedTouches[0].screenX;
+const dy=touchStartY-e.changedTouches[0].screenY,dx=touchStartX-e.changedTouches[0].screenX;
 if(dy>55&&dy>Math.abs(dx)&&!changing){
-suppressClick=true;
-changeTrack(1);
-setTimeout(()=>suppressClick=false,400);
+suppressClick=true;changeTrack(1);setTimeout(()=>suppressClick=false,400);
 }
 },{passive:true});
 
 /* Старт */
 feedContent.appendChild(createCard(0));
 connectPlayer(tracks[0],false);
-
-setTimeout(async()=>{
-await loadMoreFeed();
-},1200);
+setTimeout(async()=>{await loadMoreFeed()},1200);
 </script>
 </body>
 </html>
