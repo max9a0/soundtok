@@ -7,405 +7,180 @@
 <title>SoundTok</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#080808;color:white;font-family:Arial,sans-serif;overflow:hidden}
+
+header{
+  height:54px;display:flex;align-items:center;justify-content:center;
+  background:#080808;border-bottom:1px solid #222;position:relative;z-index:5
+}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px}
+.logo span{color:#ff5500}
+.back-button{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  background:#242424;color:white;border:0;border-radius:20px;
+  padding:9px 13px;font-size:14px;font-weight:bold;display:none
 }
 
-body {
-  background: #080808;
-  color: white;
-  font-family: Arial, sans-serif;
-  overflow: hidden;
+main{height:calc(100dvh - 182px);position:relative;overflow:hidden}
+.screen{display:none;width:100%;height:100%}
+.screen.active{display:block}
+#feed{overflow:hidden;touch-action:pan-x;position:relative}
+#feedContent{width:100%;height:100%;position:relative;overflow:hidden}
+
+.feed-card{position:absolute;inset:0;background:#111;overflow:hidden}
+.feed-card.enter-up{transform:translateY(100%)}
+.feed-card.enter-up.animate{transform:translateY(0);transition:transform .32s cubic-bezier(.22,.7,.25,1)}
+.feed-card.exit-up{transform:translateY(-100%);transition:transform .32s cubic-bezier(.22,.7,.25,1)}
+
+.cover{
+  position:absolute;inset:-5%;background-color:#171717;
+  background-size:cover;background-position:center;z-index:0
+}
+.cover.playing{animation:musicPulse 2.4s ease-in-out infinite}
+@keyframes musicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.shade{
+  position:absolute;inset:0;
+  background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);
+  z-index:1;pointer-events:none
+}
+.track-info{position:absolute;bottom:25px;left:20px;right:85px;z-index:4}
+.track-title{font-size:23px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px #000}
+.track-artist{
+  display:inline-block;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;
+  cursor:pointer;border-bottom:1px solid rgba(255,255,255,.5);padding-bottom:3px
+}
+.play-hint{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000
+}
+.card-touch{position:absolute;inset:0;z-index:2}
+.like-button{
+  position:absolute;right:17px;bottom:85px;z-index:5;border:0;
+  background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;
+  color:white;font-size:30px;display:flex;align-items:center;justify-content:center
+}
+.like-button.liked{color:#ff3b65}
+
+.bottom-nav{
+  height:66px;position:fixed;bottom:0;left:0;right:0;
+  display:flex;justify-content:space-around;align-items:center;
+  background:#101010;border-top:1px solid #292929;z-index:10
+}
+.nav-button{
+  background:none;border:0;color:#888;font-size:12px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px
+}
+.nav-button span{font-size:20px}
+.nav-button[data-screen="feed"] span,.nav-button[data-screen="search"] span{font-size:28px}
+.nav-button.active{color:#ff5500}
+
+.page-content{padding:20px;height:100%;overflow-y:auto}
+.page-content h2{margin-bottom:20px}
+.search-input{
+  width:100%;padding:15px;background:#202020;border:1px solid #333;
+  border-radius:12px;color:white;font-size:16px
+}
+.empty{color:#888;text-align:center;margin-top:45px;line-height:1.6}
+
+#soundPlayer,#catalogPlayer{
+  position:fixed;width:1px;height:1px;left:-10px;top:-10px;
+  opacity:0;pointer-events:none
 }
 
-header {
-  height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #080808;
-  border-bottom: 1px solid #222;
-  position: relative;
-  z-index: 5;
+.toast{
+  position:fixed;bottom:145px;left:50%;transform:translateX(-50%);
+  background:#292929;padding:12px 18px;border-radius:20px;
+  font-size:13px;display:none;z-index:30;white-space:nowrap
 }
 
-.logo {
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: -1px;
+/* Мини-плеер */
+.mini-player{
+  position:fixed;bottom:66px;left:0;right:0;height:50px;
+  background:#191919;border-top:1px solid #333;z-index:9;
+  display:none;align-items:center;padding:0 14px;gap:11px
+}
+.mini-player.visible{display:flex}
+.mini-cover{width:38px;height:38px;border-radius:6px;object-fit:cover;background:#333}
+.mini-info{flex:1;min-width:0}
+.mini-title{font-size:13px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-artist{font-size:11px;color:#999;margin-top:3px}
+.mini-control{
+  border:0;background:none;color:white;font-size:25px;width:38px;height:38px
 }
 
-.logo span {
-  color: #ff5500;
+/* Артист */
+.artist-heading{
+  background:linear-gradient(135deg,#282828,#101010);
+  padding:22px 18px;border-radius:16px;margin-bottom:22px
 }
-
-.back-button {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: #242424;
-  color: white;
-  border: none;
-  border-radius: 20px;
-  padding: 9px 13px;
-  font-size: 14px;
-  font-weight: bold;
-  display: none;
+.artist-avatar{
+  width:75px;height:75px;border-radius:50%;background:#ff5500;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;font-weight:bold;margin-bottom:15px;overflow:hidden
 }
-
-main {
-  height: calc(100dvh - 120px);
-  position: relative;
-  overflow: hidden;
+.artist-avatar img{width:100%;height:100%;object-fit:cover}
+.artist-heading h2{margin-bottom:7px;font-size:23px}
+.artist-heading p{color:#aaa;font-size:13px}
+.artist-link{
+  display:inline-block;color:#ff7733;margin-top:13px;
+  font-size:13px;text-decoration:none
 }
+.artist-section-title{font-size:18px;font-weight:bold;margin:20px 0 13px}
 
-.screen {
-  display: none;
-  width: 100%;
-  height: 100%;
+/* Квадратные треки артиста */
+.artist-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;
+  padding-bottom:25px
 }
-
-.screen.active {
-  display: block;
+.track-tile{min-width:0;cursor:pointer;position:relative}
+.track-tile-cover{
+  width:100%;aspect-ratio:1/1;border-radius:12px;
+  object-fit:cover;background:#252525;display:block
 }
-
-#feed {
-  overflow: hidden;
-  touch-action: pan-x;
-  position: relative;
+.track-tile-play{
+  position:absolute;right:9px;bottom:48px;width:34px;height:34px;
+  border-radius:50%;background:#ff5500;color:white;
+  display:flex;align-items:center;justify-content:center;font-size:15px
 }
-
-#feedContent {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  overflow: hidden;
+.track-tile-title{
+  font-size:13px;font-weight:bold;margin-top:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-
-.feed-card {
-  position: absolute;
-  inset: 0;
-  background: #111;
-  overflow: hidden;
+.track-tile-artist{font-size:11px;color:#888;margin-top:4px}
+.track-tile-like{
+  position:absolute;top:8px;right:8px;border:0;
+  background:rgba(0,0,0,.55);border-radius:50%;width:32px;height:32px;
+  color:white;font-size:18px
 }
+.track-tile-like.liked{color:#ff3b65}
 
-.feed-card.enter-up {
-  transform: translateY(100%);
+/* Лайки */
+.like-row{
+  display:flex;align-items:center;gap:12px;padding:10px;
+  background:#1b1b1b;border-radius:12px;margin-bottom:10px;cursor:pointer
 }
-
-.feed-card.enter-up.animate {
-  transform: translateY(0);
-  transition: transform .32s cubic-bezier(.22,.7,.25,1);
+.like-row img{width:58px;height:58px;object-fit:cover;border-radius:8px;background:#333}
+.like-row-info{flex:1;min-width:0}
+.like-row-info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.like-row-info small{display:block;color:#999;margin-top:5px}
+.like-row button{
+  border:0;background:none;color:#ff3b65;font-size:24px;padding:8px
 }
-
-.feed-card.exit-up {
-  transform: translateY(-100%);
-  transition: transform .32s cubic-bezier(.22,.7,.25,1);
+.like-row.active{outline:1px solid #ff5500}
+.likes-player{
+  background:#1b1b1b;border-radius:14px;padding:13px;margin-bottom:18px;
+  display:none
 }
-
-.cover {
-  position: absolute;
-  inset: -5%;
-  background-color: #171717;
-  background-size: cover;
-  background-position: center;
-  z-index: 0;
-}
-
-.cover.playing {
-  animation: musicPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes musicPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.045); }
-}
-
-.shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(0,0,0,.2),
-    transparent 35%,
-    rgba(0,0,0,.15) 55%,
-    rgba(0,0,0,.88) 100%
-  );
-  z-index: 1;
-  pointer-events: none;
-}
-
-.track-info {
-  position: absolute;
-  bottom: 25px;
-  left: 20px;
-  right: 85px;
-  z-index: 4;
-  pointer-events: auto;
-}
-
-.track-title {
-  font-size: 23px;
-  font-weight: 800;
-  margin-bottom: 8px;
-  text-shadow: 0 2px 8px #000;
-}
-
-.track-artist {
-  display: inline-block;
-  font-size: 15px;
-  color: #ddd;
-  text-shadow: 0 2px 8px #000;
-  cursor: pointer;
-  border-bottom: 1px solid rgba(255,255,255,.5);
-  padding-bottom: 3px;
-}
-
-.play-hint {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-  font-size: 55px;
-  z-index: 3;
-  pointer-events: none;
-  text-shadow: 0 2px 15px #000;
-}
-
-.card-touch {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-
-.like-button {
-  position: absolute;
-  right: 17px;
-  bottom: 85px;
-  z-index: 5;
-  border: none;
-  background: rgba(0,0,0,.35);
-  border-radius: 50%;
-  width: 53px;
-  height: 53px;
-  color: white;
-  font-size: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  text-shadow: 0 2px 8px black;
-}
-
-.like-button.liked {
-  color: #ff3b65;
-}
-
-.bottom-nav {
-  height: 66px;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  background: #101010;
-  border-top: 1px solid #292929;
-  z-index: 10;
-}
-
-.nav-button {
-  background: none;
-  border: none;
-  color: #888;
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 8px;
-}
-
-.nav-button span {
-  font-size: 20px;
-}
-
-.nav-button[data-screen="feed"] span,
-.nav-button[data-screen="search"] span {
-  font-size: 28px;
-}
-
-.nav-button.active {
-  color: #ff5500;
-}
-
-.page-content {
-  padding: 22px;
-  height: 100%;
-  overflow-y: auto;
-}
-
-.page-content h2 {
-  margin-bottom: 20px;
-}
-
-.search-input {
-  width: 100%;
-  padding: 15px;
-  background: #202020;
-  border: 1px solid #333;
-  border-radius: 12px;
-  color: white;
-  font-size: 16px;
-}
-
-.empty {
-  color: #888;
-  text-align: center;
-  margin-top: 50px;
-  line-height: 1.6;
-}
-
-#soundPlayer {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  left: -10px;
-  top: -10px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.toast {
-  position: fixed;
-  bottom: 85px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #292929;
-  padding: 12px 18px;
-  border-radius: 20px;
-  font-size: 13px;
-  display: none;
-  z-index: 20;
-}
-
-.artist-heading {
-  background: linear-gradient(135deg,#282828,#101010);
-  padding: 24px 18px;
-  border-radius: 16px;
-  margin-bottom: 22px;
-}
-
-.artist-avatar {
-  width: 75px;
-  height: 75px;
-  border-radius: 50%;
-  background: #ff5500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  font-weight: bold;
-  margin-bottom: 15px;
-  overflow: hidden;
-}
-
-.artist-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.artist-heading h2 {
-  margin-bottom: 7px;
-  font-size: 23px;
-}
-
-.artist-heading p {
-  color: #aaa;
-  font-size: 13px;
-}
-
-.artist-link {
-  display: inline-block;
-  color: #ff7733;
-  margin-top: 15px;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.artist-section-title {
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 13px;
-}
-
-.artist-track {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px;
-  background: #1b1b1b;
-  border-radius: 12px;
-  margin-bottom: 10px;
-  cursor: pointer;
-}
-
-.artist-track img {
-  width: 53px;
-  height: 53px;
-  object-fit: cover;
-  border-radius: 7px;
-  background: #333;
-}
-
-.artist-track-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.artist-track-info b {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 5px;
-}
-
-.artist-track-info small {
-  color: #999;
-}
-
-.artist-track-like {
-  border: none;
-  background: none;
-  color: white;
-  font-size: 23px;
-  padding: 8px;
-}
-
-.artist-track-like.liked {
-  color: #ff3b65;
-}
-
-.catalog-frame {
-  width: 100%;
-  height: 430px;
-  border: none;
-  border-radius: 12px;
-  background: #171717;
-  margin-top: 15px;
-}
-
-.catalog-note {
-  font-size: 12px;
-  color: #888;
-  line-height: 1.5;
-  margin-top: 10px;
-}
-
+.likes-player.visible{display:block}
+.likes-player-top{display:flex;align-items:center;gap:12px}
+.likes-player img{width:55px;height:55px;border-radius:8px;object-fit:cover;background:#333}
+.likes-player-info{flex:1;min-width:0}
+.likes-player-info b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.likes-player-info small{display:block;color:#999;margin-top:5px}
+.likes-player-controls{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:12px}
+.likes-player-controls button{border:0;background:none;color:white;font-size:25px}
+.likes-player-controls .main-play{background:#ff5500;width:42px;height:42px;border-radius:50%;font-size:18px}
 </style>
 </head>
 
@@ -417,7 +192,6 @@ main {
 </header>
 
 <main>
-
   <section id="feed" class="screen active">
     <div id="feedContent"></div>
   </section>
@@ -425,8 +199,7 @@ main {
   <section id="search" class="screen">
     <div class="page-content">
       <h2>Поиск</h2>
-      <input class="search-input"
-        placeholder="Искать музыку..." disabled>
+      <input class="search-input" placeholder="Искать музыку..." disabled>
       <p class="empty">Поиск треков скоро появится.</p>
     </div>
   </section>
@@ -434,6 +207,7 @@ main {
   <section id="likes" class="screen">
     <div class="page-content">
       <h2>Мои лайки</h2>
+      <div id="likesPlayer" class="likes-player"></div>
       <div id="likesContent"></div>
     </div>
   </section>
@@ -448,25 +222,22 @@ main {
   <section id="artist" class="screen">
     <div class="page-content" id="artistContent"></div>
   </section>
-
 </main>
 
+<div class="mini-player" id="miniPlayer">
+  <img class="mini-cover" id="miniCover" src="" alt="">
+  <div class="mini-info">
+    <div class="mini-title" id="miniTitle">Трек</div>
+    <div class="mini-artist" id="miniArtist">Артист</div>
+  </div>
+  <button class="mini-control" id="miniPlay">▶</button>
+</div>
+
 <nav class="bottom-nav">
-  <button class="nav-button active" data-screen="feed">
-    <span>⌂</span>Лента
-  </button>
-
-  <button class="nav-button" data-screen="search">
-    <span>⌕</span>Поиск
-  </button>
-
-  <button class="nav-button" data-screen="likes">
-    <span>♥</span>Лайки
-  </button>
-
-  <button class="nav-button" data-screen="profile">
-    <span>●</span>Профиль
-  </button>
+  <button class="nav-button active" data-screen="feed"><span>⌂</span>Лента</button>
+  <button class="nav-button" data-screen="search"><span>⌕</span>Поиск</button>
+  <button class="nav-button" data-screen="likes"><span>♥</span>Лайки</button>
+  <button class="nav-button" data-screen="profile"><span>●</span>Профиль</button>
 </nav>
 
 <div id="toast" class="toast"></div>
@@ -474,600 +245,533 @@ main {
 <script src="https://w.soundcloud.com/player/api.js"></script>
 
 <script>
-
-const tracks = [
-  {
-    id: 1,
-    url: "https://soundcloud.com/dihlofos-41946674/chernaya-sumka",
-    title: "Черная сумка",
-    artist: "Загрузка...",
-    artistUrl: "",
-    artwork: ""
-  },
-  {
-    id: 2,
-    url: "https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",
-    title: "Во мне",
-    artist: "Загрузка...",
-    artistUrl: "",
-    artwork: ""
-  },
-  {
-    id: 3,
-    url: "https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",
-    title: "Emo Kazu",
-    artist: "Загрузка...",
-    artistUrl: "",
-    artwork: ""
-  }
+const tracks=[
+  {id:1,url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"Загрузка...",artistUrl:"",artwork:""},
+  {id:2,url:"https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",title:"Во мне",artist:"Загрузка...",artistUrl:"",artwork:""},
+  {id:3,url:"https://soundcloud.com/otravleniyyy/emo-kazu-prod-dexey",title:"Emo Kazu",artist:"Загрузка...",artistUrl:"",artwork:""}
 ];
 
-let currentTrack = 0;
-let widget = null;
-let isPlaying = false;
-let hasStartedAudio = false;
-let changing = false;
-let touchStartY = 0;
-let touchStartX = 0;
-let suppressClick = false;
-let previousScreen = "feed";
-let currentArtist = null;
+let currentTrack=0;
+let widget=null;
+let isPlaying=false;
+let hasStartedAudio=false;
+let changing=false;
+let touchStartY=0;
+let touchStartX=0;
+let suppressClick=false;
+let currentArtist=null;
+let artistCatalog=[];
+let catalogWidget=null;
+let catalogLoading=false;
+let activePlayedTrack=null;
+let likesTrackIndex=0;
 
-let likedTracks = [];
+let likedTracks=[];
+try{likedTracks=JSON.parse(localStorage.getItem("soundtok_likes")||"[]")}
+catch(e){likedTracks=[]}
 
-try {
-  likedTracks = JSON.parse(
-    localStorage.getItem("soundtok_likes") || "[]"
-  );
-} catch(e) {
-  likedTracks = [];
-}
+const feedContent=document.getElementById("feedContent");
+const backButton=document.getElementById("backButton");
 
-const feedContent = document.getElementById("feedContent");
-const backButton = document.getElementById("backButton");
-
-function escapeHTML(value) {
-  return String(value || "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
+function escapeHTML(value){
+  return String(value||"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
   }[char]));
 }
 
-function showToast(message) {
-  const toast = document.getElementById("toast");
-
-  toast.textContent = message;
-  toast.style.display = "block";
-
+function showToast(message){
+  const toast=document.getElementById("toast");
+  toast.textContent=message;
+  toast.style.display="block";
   clearTimeout(window.toastTimer);
-
-  window.toastTimer = setTimeout(() => {
-    toast.style.display = "none";
-  }, 2000);
+  window.toastTimer=setTimeout(()=>toast.style.display="none",2200);
 }
 
-function isLiked(id) {
-  return likedTracks.includes(id);
-}
+function isLiked(id){return likedTracks.includes(id)}
+function saveLikes(){localStorage.setItem("soundtok_likes",JSON.stringify(likedTracks))}
 
-function saveLikes() {
-  localStorage.setItem(
-    "soundtok_likes",
-    JSON.stringify(likedTracks)
-  );
-}
-
-function toggleLike(id) {
-  if (isLiked(id)) {
-    likedTracks = likedTracks.filter(item => item !== id);
+function toggleLike(id){
+  if(isLiked(id)){
+    likedTracks=likedTracks.filter(item=>item!==id);
     showToast("Лайк убран");
-  } else {
+  }else{
     likedTracks.push(id);
     showToast("Добавлено в лайки ❤️");
   }
-
   saveLikes();
 
-  const button = document.querySelector(".like-button");
-
-  if (button && tracks[currentTrack].id === id) {
-    button.textContent = isLiked(id) ? "♥" : "♡";
-    button.classList.toggle("liked", isLiked(id));
+  const card=feedContent.querySelector(".feed-card");
+  if(card&&tracks[currentTrack]){
+    const button=card.querySelector(".like-button");
+    if(button&&tracks[currentTrack].id===id){
+      button.textContent=isLiked(id)?"♥":"♡";
+      button.classList.toggle("liked",isLiked(id));
+    }
   }
 
-  if (document.getElementById("likes").classList.contains("active")) {
-    renderLikes();
-  }
-
-  if (document.getElementById("artist").classList.contains("active")) {
-    renderArtist();
-  }
+  if(document.getElementById("likes").classList.contains("active"))renderLikes();
+  if(document.getElementById("artist").classList.contains("active"))renderArtist();
 }
 
-function createCard(index, animation = false) {
-  const track = tracks[index];
+function updateMiniPlayer(track){
+  if(!track)return;
+  document.getElementById("miniPlayer").classList.add("visible");
+  document.getElementById("miniTitle").textContent=track.title||"Без названия";
+  document.getElementById("miniArtist").textContent=track.artist||"Неизвестный артист";
+  document.getElementById("miniCover").src=track.artwork||"";
+  document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
+}
 
-  const card = document.createElement("div");
-  card.className = "feed-card";
+function updatePlaybackUI(){
+  document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
 
-  if (animation) {
-    card.classList.add("enter-up");
-  }
+  const hint=feedContent.querySelector(".feed-card .play-hint");
+  const cover=feedContent.querySelector(".feed-card .cover");
+  if(hint)hint.style.display=isPlaying?"none":"block";
+  if(cover)cover.classList.toggle("playing",isPlaying);
 
-  card.innerHTML = `
-    <div class="cover"
-      style="${track.artwork ? `background-image:url('${escapeHTML(track.artwork)}')` : ''}">
-    </div>
+  if(activePlayedTrack)updateMiniPlayer(activePlayedTrack);
 
+  if(document.getElementById("likes").classList.contains("active"))renderLikes();
+}
+
+function createCard(index,animation=false){
+  const track=tracks[index];
+  const card=document.createElement("div");
+  card.className="feed-card";
+  if(animation)card.classList.add("enter-up");
+
+  card.innerHTML=`
+    <div class="cover" style="${track.artwork?`background-image:url('${escapeHTML(track.artwork)}')`:""}"></div>
     <div class="shade"></div>
-
     <div class="play-hint">▶</div>
-
     <div class="card-touch"></div>
-
-    <button class="like-button ${isLiked(track.id) ? "liked" : ""}">
-      ${isLiked(track.id) ? "♥" : "♡"}
-    </button>
-
+    <button class="like-button ${isLiked(track.id)?"liked":""}">${isLiked(track.id)?"♥":"♡"}</button>
     <div class="track-info">
       <div class="track-title">${escapeHTML(track.title)}</div>
       <div class="track-artist">${escapeHTML(track.artist)}</div>
-    </div>
-  `;
+    </div>`;
 
-  card.querySelector(".card-touch").addEventListener("click", () => {
-    if (suppressClick || changing) return;
+  card.querySelector(".card-touch").addEventListener("click",()=>{
+    if(suppressClick||changing)return;
     togglePlayback();
   });
-
-  card.querySelector(".like-button").addEventListener("click", e => {
-    e.stopPropagation();
-    toggleLike(track.id);
+  card.querySelector(".like-button").addEventListener("click",e=>{
+    e.stopPropagation();toggleLike(track.id);
   });
-
-  card.querySelector(".track-artist").addEventListener("click", e => {
-    e.stopPropagation();
-    openArtist(track);
+  card.querySelector(".track-artist").addEventListener("click",e=>{
+    e.stopPropagation();openArtist(track);
   });
-
   return card;
 }
 
-function updateCardInfo() {
-  const card = feedContent.querySelector(".feed-card");
-  if (!card) return;
-
-  const track = tracks[currentTrack];
-
-  card.querySelector(".track-title").textContent = track.title;
-  card.querySelector(".track-artist").textContent = track.artist;
-
-  const cover = card.querySelector(".cover");
-
-  if (track.artwork) {
-    cover.style.backgroundImage = `url("${track.artwork}")`;
-  }
-
-  updatePlayHint();
+function updateCardInfo(){
+  const card=feedContent.querySelector(".feed-card");
+  if(!card)return;
+  const track=tracks[currentTrack];
+  card.querySelector(".track-title").textContent=track.title;
+  card.querySelector(".track-artist").textContent=track.artist;
+  const cover=card.querySelector(".cover");
+  if(track.artwork)cover.style.backgroundImage=`url("${track.artwork}")`;
+  updatePlaybackUI();
 }
 
-function updatePlayHint() {
-  const hint = feedContent.querySelector(".feed-card .play-hint");
-  const cover = feedContent.querySelector(".feed-card .cover");
+function connectPlayer(track,autoPlay=false){
+  const old=document.getElementById("soundPlayer");
+  if(old)old.remove();
 
-  if (hint) hint.style.display = isPlaying ? "none" : "block";
+  widget=null;
+  isPlaying=false;
+  activePlayedTrack=track;
+  updateMiniPlayer(track);
 
-  if (cover) {
-    cover.classList.toggle("playing", isPlaying);
-  }
-}
-
-function connectPlayer(autoPlay = false) {
-  const oldPlayer = document.getElementById("soundPlayer");
-
-  if (oldPlayer) oldPlayer.remove();
-
-  widget = null;
-  isPlaying = false;
-  updatePlayHint();
-
-  const track = tracks[currentTrack];
-
-  const iframe = document.createElement("iframe");
-  iframe.id = "soundPlayer";
-  iframe.allow = "autoplay";
-
-  iframe.src =
-    "https://w.soundcloud.com/player/?url=" +
-    encodeURIComponent(track.url) +
-    "&color=%23ff5500&auto_play=" +
-    (autoPlay ? "true" : "false") +
+  const iframe=document.createElement("iframe");
+  iframe.id="soundPlayer";
+  iframe.allow="autoplay";
+  iframe.src="https://w.soundcloud.com/player/?url="+
+    encodeURIComponent(track.url)+
+    "&color=%23ff5500&auto_play="+(autoPlay?"true":"false")+
     "&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false";
 
   document.body.appendChild(iframe);
 
-  if (!window.SC) {
-    showToast("SoundCloud загружается");
-    return;
-  }
+  if(!window.SC){showToast("SoundCloud загружается");return}
 
-  widget = SC.Widget(iframe);
+  widget=SC.Widget(iframe);
+  const thisWidget=widget;
 
-  widget.bind(SC.Widget.Events.READY, function() {
+  thisWidget.bind(SC.Widget.Events.READY,()=>{
+    thisWidget.getCurrentSound(sound=>{
+      if(!sound)return;
+      track.title=sound.title||track.title;
+      track.artist=sound.user?.username||track.artist;
+      track.artistUrl=sound.user?.permalink_url||track.artistUrl;
+      track.artwork=sound.artwork_url||track.artwork;
 
-    widget.getCurrentSound(function(sound) {
-      if (!sound) return;
+      if(track.artwork&&track.artwork.includes("-large")){
+        track.artwork=track.artwork.replace("-large","-t500x500");
+      }
 
-      track.title = sound.title || track.title;
-      track.artist = sound.user?.username || track.artist;
-      track.artistUrl = sound.user?.permalink_url || "";
-      track.artwork = sound.artwork_url || "";
-
-      updateCardInfo();
+      if(track===tracks[currentTrack])updateCardInfo();
+      updateMiniPlayer(track);
     });
 
-    if (autoPlay && hasStartedAudio) {
-      widget.play();
-    }
+    if(autoPlay&&hasStartedAudio)thisWidget.play();
   });
 
-  widget.bind(SC.Widget.Events.PLAY, function() {
-    isPlaying = true;
-    hasStartedAudio = true;
-    updatePlayHint();
+  thisWidget.bind(SC.Widget.Events.PLAY,()=>{
+    if(widget!==thisWidget)return;
+    isPlaying=true;
+    hasStartedAudio=true;
+    updatePlaybackUI();
   });
 
-  widget.bind(SC.Widget.Events.PAUSE, function() {
-    isPlaying = false;
-    updatePlayHint();
+  thisWidget.bind(SC.Widget.Events.PAUSE,()=>{
+    if(widget!==thisWidget)return;
+    isPlaying=false;
+    updatePlaybackUI();
   });
 
-  widget.bind(SC.Widget.Events.FINISH, function() {
-    isPlaying = false;
-    updatePlayHint();
+  thisWidget.bind(SC.Widget.Events.FINISH,()=>{
+    if(widget!==thisWidget)return;
+    isPlaying=false;
+    updatePlaybackUI();
 
-    if (currentTrack < tracks.length - 1) {
-      changeTrack(1, true);
-    } else {
-      showToast("Ты прослушал всю ленту!");
+    if(document.getElementById("likes").classList.contains("active")){
+      playNextLiked();
+    }else if(document.getElementById("artist").classList.contains("active")){
+      playNextArtist();
+    }else if(document.getElementById("feed").classList.contains("active")){
+      if(currentTrack<tracks.length-1)changeTrack(1,true);
+      else showToast("Ты прослушал всю ленту!");
     }
   });
 }
 
-function togglePlayback() {
-  if (!widget) {
-    showToast("Подожди загрузки трека");
-    return;
-  }
-
-  if (isPlaying) {
-    widget.pause();
-  } else {
-    widget.play();
-    hasStartedAudio = true;
-  }
+function togglePlayback(){
+  if(!widget){showToast("Подожди загрузки трека");return}
+  if(isPlaying)widget.pause();
+  else{widget.play();hasStartedAudio=true}
 }
 
-function changeTrack(direction, fromFinish = false) {
-  if (changing) return;
+function playTrack(track,context){
+  if(!track||!track.url)return;
+  activePlayedTrack=track;
+  connectPlayer(track,true);
+  hasStartedAudio=true;
 
-  const next = currentTrack + direction;
+  if(context==="feed"){
+    const index=tracks.findIndex(item=>item.id===track.id);
+    if(index>=0){
+      currentTrack=index;
+      feedContent.innerHTML="";
+      feedContent.appendChild(createCard(index));
+    }
+  }
+  if(context==="likes")renderLikes();
+  if(context==="artist")renderArtist();
+}
 
-  if (next < 0 || next >= tracks.length) {
-    showToast(next < 0 ? "Это первый трек" : "Это последний трек");
-    return;
+function changeTrack(direction,fromFinish=false){
+  if(changing)return;
+  const next=currentTrack+direction;
+  if(next<0||next>=tracks.length){
+    showToast(next<0?"Это первый трек":"Это последний трек");return;
   }
 
-  changing = true;
+  changing=true;
+  const old=feedContent.querySelector(".feed-card");
+  if(old&&direction>0)old.classList.add("exit-up");
 
-  const oldCard = feedContent.querySelector(".feed-card");
-
-  if (oldCard && direction > 0) {
-    oldCard.classList.add("exit-up");
-  }
-
-  currentTrack = next;
-
-  const newCard = createCard(currentTrack, direction > 0);
+  currentTrack=next;
+  const newCard=createCard(currentTrack,direction>0);
   feedContent.appendChild(newCard);
 
-  if (direction > 0) {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        newCard.classList.add("animate");
-      });
-    });
+  if(direction>0){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>newCard.classList.add("animate")));
   }
+  if(old)setTimeout(()=>old.remove(),350);
 
-  if (oldCard) {
-    setTimeout(() => oldCard.remove(), 350);
-  }
+  backButton.style.display=currentTrack>0?"block":"none";
+  backButton.textContent="← Вернуть";
+  connectPlayer(tracks[currentTrack],hasStartedAudio||fromFinish);
 
-  backButton.style.display = currentTrack > 0 ? "block" : "none";
-  backButton.textContent = "← Вернуть";
-
-  connectPlayer(hasStartedAudio || fromFinish);
-
-  setTimeout(() => {
-    changing = false;
-  }, 370);
+  setTimeout(()=>changing=false,370);
 }
 
-// Свайп вверх
-const feed = document.getElementById("feed");
+/* Свайп вверх в ленте */
+const feed=document.getElementById("feed");
+feed.addEventListener("touchstart",e=>{
+  const touch=e.changedTouches[0];
+  touchStartY=touch.screenY;touchStartX=touch.screenX;
+},{passive:true});
 
-feed.addEventListener("touchstart", function(e) {
-  const touch = e.changedTouches[0];
-
-  touchStartY = touch.screenY;
-  touchStartX = touch.screenX;
-}, { passive: true });
-
-feed.addEventListener("touchend", function(e) {
-  const touch = e.changedTouches[0];
-
-  const deltaY = touchStartY - touch.screenY;
-  const deltaX = touchStartX - touch.screenX;
-
-  if (
-    deltaY > 55 &&
-    deltaY > Math.abs(deltaX) &&
-    !changing
-  ) {
-    suppressClick = true;
-    changeTrack(1);
-
-    setTimeout(() => {
-      suppressClick = false;
-    }, 400);
+feed.addEventListener("touchend",e=>{
+  const touch=e.changedTouches[0];
+  const dy=touchStartY-touch.screenY;
+  const dx=touchStartX-touch.screenX;
+  if(dy>55&&dy>Math.abs(dx)&&!changing){
+    suppressClick=true;changeTrack(1);
+    setTimeout(()=>suppressClick=false,400);
   }
-}, { passive: true });
+},{passive:true});
 
-// Страница артиста
-function openArtist(track) {
-  if (!track.artistUrl) {
-    showToast("Профиль артиста ещё загружается");
+/* Получение каталога артиста */
+function loadArtistCatalog(){
+  artistCatalog=[];
+  catalogLoading=true;
+  renderArtist();
+
+  const old=document.getElementById("catalogPlayer");
+  if(old)old.remove();
+
+  if(!window.SC){
+    catalogLoading=false;
+    renderArtist();
+    showToast("Не удалось загрузить каталог");
     return;
   }
 
-  currentArtist = {
-    name: track.artist,
-    url: track.artistUrl,
-    artwork: track.artwork
+  const iframe=document.createElement("iframe");
+  iframe.id="catalogPlayer";
+  iframe.allow="autoplay";
+  iframe.src="https://w.soundcloud.com/player/?url="+
+    encodeURIComponent(currentArtist.url)+
+    "&auto_play=false&hide_related=true&show_comments=false&show_user=true&visual=false";
+
+  document.body.appendChild(iframe);
+  catalogWidget=SC.Widget(iframe);
+
+  catalogWidget.bind(SC.Widget.Events.READY,()=>{
+    catalogWidget.getSounds(sounds=>{
+      catalogLoading=false;
+      if(!Array.isArray(sounds))sounds=[];
+
+      artistCatalog=sounds.map((sound,index)=>({
+        id:"artist_"+(sound.id||index),
+        soundId:sound.id,
+        url:sound.permalink_url,
+        title:sound.title||"Без названия",
+        artist:sound.user?.username||currentArtist.name,
+        artistUrl:sound.user?.permalink_url||currentArtist.url,
+        artwork:(sound.artwork_url||currentArtist.artwork||"").replace("-large","-t500x500")
+      })).filter(track=>track.url);
+
+      renderArtist();
+
+      if(!artistCatalog.length){
+        showToast("SoundCloud не отдал список треков");
+      }
+    });
+  });
+}
+
+function openArtist(track){
+  if(!track.artistUrl){
+    showToast("Профиль артиста ещё загружается");return;
+  }
+
+  currentArtist={
+    name:track.artist,
+    url:track.artistUrl,
+    artwork:track.artwork
   };
 
-  previousScreen = "feed";
-
-  document.querySelectorAll(".screen").forEach(screen => {
-    screen.classList.remove("active");
-  });
-
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById("artist").classList.add("active");
+  document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
 
-  document.querySelectorAll(".nav-button").forEach(button => {
-    button.classList.remove("active");
-  });
+  backButton.style.display="block";
+  backButton.textContent="← Назад";
 
-  backButton.style.display = "block";
-  backButton.textContent = "← Назад";
-
-  renderArtist();
+  loadArtistCatalog();
 }
 
-function renderArtist() {
-  if (!currentArtist) return;
+function renderArtist(){
+  if(!currentArtist)return;
+  const content=document.getElementById("artistContent");
 
-  const content = document.getElementById("artistContent");
+  const allTracks=[...artistCatalog];
+  tracks.forEach(track=>{
+    if(track.artistUrl&&track.artistUrl.replace(/\/$/,"")===currentArtist.url.replace(/\/$/,"")){
+      if(!allTracks.some(item=>item.url===track.url))allTracks.unshift(track);
+    }
+  });
 
-  const artistTracks = tracks.filter(track =>
-    track.artistUrl &&
-    track.artistUrl.replace(/\/$/, "") ===
-    currentArtist.url.replace(/\/$/, "")
-  );
+  const tiles=allTracks.map(track=>`
+    <div class="track-tile" data-url="${escapeHTML(track.url)}">
+      <img class="track-tile-cover" src="${escapeHTML(track.artwork||"")}" onerror="this.style.opacity='.25'">
+      <div class="track-tile-play">▶</div>
+      <div class="track-tile-title">${escapeHTML(track.title)}</div>
+      <div class="track-tile-artist">${escapeHTML(track.artist)}</div>
+      <button class="track-tile-like ${isLiked(track.id)?"liked":""}" data-like="${escapeHTML(track.id)}">
+        ${isLiked(track.id)?"♥":"♡"}
+      </button>
+    </div>
+  `).join("");
 
-  const knownTracks = artistTracks.map(track => {
-    const index = tracks.indexOf(track);
-
-    return `
-      <div class="artist-track" data-index="${index}">
-        <img src="${escapeHTML(track.artwork || "")}"
-          onerror="this.style.visibility='hidden'">
-
-        <div class="artist-track-info">
-          <b>${escapeHTML(track.title)}</b>
-          <small>${escapeHTML(track.artist)}</small>
-        </div>
-
-        <button class="artist-track-like ${isLiked(track.id) ? "liked" : ""}"
-          data-like="${track.id}">
-          ${isLiked(track.id) ? "♥" : "♡"}
-        </button>
-      </div>
-    `;
-  }).join("");
-
-  content.innerHTML = `
+  content.innerHTML=`
     <div class="artist-heading">
       <div class="artist-avatar">
-        ${currentArtist.artwork
-          ? `<img src="${escapeHTML(currentArtist.artwork)}">`
-          : escapeHTML(currentArtist.name.charAt(0).toUpperCase())}
+        ${currentArtist.artwork?`<img src="${escapeHTML(currentArtist.artwork)}">`:escapeHTML(currentArtist.name.charAt(0).toUpperCase())}
       </div>
-
       <h2>${escapeHTML(currentArtist.name)}</h2>
-      <p>Артист SoundCloud</p>
-
-      <a class="artist-link"
-        href="${escapeHTML(currentArtist.url)}"
-        target="_blank">
-        Открыть профиль SoundCloud ↗
-      </a>
+      <p>Артист SoundTok</p>
+      <a class="artist-link" href="${escapeHTML(currentArtist.url)}" target="_blank">Открыть профиль SoundCloud ↗</a>
     </div>
 
-    <div class="artist-section-title">
-      Треки в SoundTok
-    </div>
-
-    ${knownTracks || '<p class="empty">Треки этого артиста пока не добавлены в нашу ленту.</p>'}
-
-    <div class="artist-section-title" style="margin-top:25px;">
-      Все треки артиста
-    </div>
-
-    <iframe
-      class="catalog-frame"
-      allow="autoplay"
-      scrolling="no"
-      src="https://w.soundcloud.com/player/?url=${encodeURIComponent(currentArtist.url)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=true">
-    </iframe>
-
-    <p class="catalog-note">
-      Здесь отображается публичный каталог через встроенный виджет SoundCloud.
-      Доступность списка зависит от настроек и ограничений профиля артиста.
-    </p>
+    <div class="artist-section-title">Все треки</div>
+    ${catalogLoading?'<p class="empty">Загружаем треки артиста...</p>':""}
+    ${allTracks.length?`<div class="artist-grid">${tiles}</div>`:
+      (!catalogLoading?'<p class="empty">Пока не удалось получить список треков артиста.</p>':"")}
   `;
 
-  content.querySelectorAll(".artist-track").forEach(row => {
-    row.addEventListener("click", e => {
-      if (e.target.closest(".artist-track-like")) return;
-
-      const index = Number(row.dataset.index);
-      playArtistTrack(index);
+  content.querySelectorAll(".track-tile").forEach(tile=>{
+    tile.addEventListener("click",e=>{
+      if(e.target.closest(".track-tile-like"))return;
+      const track=allTracks.find(item=>item.url===tile.dataset.url);
+      if(track)playTrack(track,"artist");
     });
   });
 
-  content.querySelectorAll(".artist-track-like").forEach(button => {
-    button.addEventListener("click", e => {
+  content.querySelectorAll(".track-tile-like").forEach(button=>{
+    button.addEventListener("click",e=>{
       e.stopPropagation();
-      toggleLike(Number(button.dataset.like));
+      const id=button.dataset.like;
+      if(isLiked(id))likedTracks=likedTracks.filter(item=>item!==id);
+      else likedTracks.push(id);
+      saveLikes();renderArtist();
     });
   });
 }
 
-function playArtistTrack(index) {
-  currentTrack = index;
-
-  document.querySelectorAll(".screen").forEach(screen => {
-    screen.classList.remove("active");
-  });
-
-  document.getElementById("feed").classList.add("active");
-
-  document.querySelectorAll(".nav-button").forEach(button => {
-    button.classList.remove("active");
-  });
-
-  document.querySelector('[data-screen="feed"]').classList.add("active");
-
-  feedContent.innerHTML = "";
-  feedContent.appendChild(createCard(currentTrack));
-
-  backButton.style.display = currentTrack > 0 ? "block" : "none";
-  backButton.textContent = "← Вернуть";
-
-  connectPlayer(hasStartedAudio);
+function playNextArtist(){
+  if(!artistCatalog.length)return;
+  const index=artistCatalog.findIndex(t=>t.url===activePlayedTrack?.url);
+  const next=artistCatalog[index+1];
+  if(next)playTrack(next,"artist");
+  else showToast("Это последний трек артиста");
 }
 
-// Возврат
-backButton.addEventListener("click", function() {
-  if (document.getElementById("artist").classList.contains("active")) {
+/* Лайки — отдельный экран-плеер */
+function getLikedTracks(){
+  return tracks.filter(track=>isLiked(track.id));
+}
+
+function renderLikes(){
+  const container=document.getElementById("likesContent");
+  const player=document.getElementById("likesPlayer");
+  const liked=getLikedTracks();
+
+  if(!liked.length){
+    player.classList.remove("visible");
+    container.innerHTML='<p class="empty">Здесь пока пусто.<br>Лайкай музыку в ленте!</p>';
+    return;
+  }
+
+  const activeIsLiked=activePlayedTrack&&liked.some(t=>t.id===activePlayedTrack.id);
+
+  if(activeIsLiked){
+    player.classList.add("visible");
+    player.innerHTML=`
+      <div class="likes-player-top">
+        <img src="${escapeHTML(activePlayedTrack.artwork||"")}" onerror="this.style.opacity='.2'">
+        <div class="likes-player-info">
+          <b>${escapeHTML(activePlayedTrack.title)}</b>
+          <small>${escapeHTML(activePlayedTrack.artist)}</small>
+        </div>
+      </div>
+      <div class="likes-player-controls">
+        <button id="likesPrev">⏮</button>
+        <button class="main-play" id="likesToggle">${isPlaying?"Ⅱ":"▶"}</button>
+        <button id="likesNext">⏭</button>
+      </div>`;
+    player.querySelector("#likesToggle").onclick=togglePlayback;
+    player.querySelector("#likesPrev").onclick=()=>playLikedRelative(-1);
+    player.querySelector("#likesNext").onclick=()=>playLikedRelative(1);
+  }else{
+    player.classList.remove("visible");
+    player.innerHTML="";
+  }
+
+  container.innerHTML=liked.map(track=>`
+    <div class="like-row ${activePlayedTrack?.id===track.id?"active":""}" data-id="${track.id}">
+      <img src="${escapeHTML(track.artwork||"")}" onerror="this.style.opacity='.2'">
+      <div class="like-row-info">
+        <b>${escapeHTML(track.title)}</b>
+        <small>${escapeHTML(track.artist)}</small>
+      </div>
+      <button data-remove="${track.id}">♥</button>
+    </div>
+  `).join("");
+
+  container.querySelectorAll(".like-row").forEach(row=>{
+    row.addEventListener("click",e=>{
+      if(e.target.closest("[data-remove]"))return;
+      const track=liked.find(t=>String(t.id)===row.dataset.id);
+      if(track)playTrack(track,"likes");
+    });
+  });
+
+  container.querySelectorAll("[data-remove]").forEach(button=>{
+    button.addEventListener("click",e=>{
+      e.stopPropagation();
+      toggleLike(Number(button.dataset.remove));
+    });
+  });
+}
+
+function playLikedRelative(direction){
+  const liked=getLikedTracks();
+  if(!liked.length)return;
+  let index=liked.findIndex(t=>t.id===activePlayedTrack?.id);
+  index+=direction;
+  if(index<0)index=liked.length-1;
+  if(index>=liked.length)index=0;
+  playTrack(liked[index],"likes");
+}
+
+function playNextLiked(){
+  const liked=getLikedTracks();
+  if(!liked.length)return;
+  const index=liked.findIndex(t=>t.id===activePlayedTrack?.id);
+  if(index>=0&&index<liked.length-1)playTrack(liked[index+1],"likes");
+  else showToast("Все лайкнутые треки прослушаны");
+}
+
+/* Мини-плеер */
+document.getElementById("miniPlay").addEventListener("click",togglePlayback);
+
+/* Возврат */
+backButton.addEventListener("click",()=>{
+  if(document.getElementById("artist").classList.contains("active")){
     document.getElementById("artist").classList.remove("active");
     document.getElementById("feed").classList.add("active");
-
-    document.querySelectorAll(".nav-button").forEach(button => {
-      button.classList.remove("active");
-    });
-
+    document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
     document.querySelector('[data-screen="feed"]').classList.add("active");
-
-    backButton.textContent = "← Вернуть";
-    backButton.style.display = currentTrack > 0 ? "block" : "none";
+    backButton.textContent="← Вернуть";
+    backButton.style.display=currentTrack>0?"block":"none";
     return;
   }
-
-  if (currentTrack > 0) {
-    changeTrack(-1);
-  }
+  if(currentTrack>0)changeTrack(-1);
 });
 
-// Список лайков
-function renderLikes() {
-  const container = document.getElementById("likesContent");
-
-  const liked = tracks.filter(track =>
-    likedTracks.includes(track.id)
-  );
-
-  if (!liked.length) {
-    container.innerHTML =
-      '<p class="empty">Здесь пока пусто.<br>Лайкай музыку в ленте!</p>';
-    return;
-  }
-
-  container.innerHTML = liked.map(track => {
-    const index = tracks.indexOf(track);
-
-    return `
-      <div class="artist-track" data-index="${index}">
-        <img src="${escapeHTML(track.artwork || "")}"
-          onerror="this.style.visibility='hidden'">
-
-        <div class="artist-track-info">
-          <b>${escapeHTML(track.title)}</b>
-          <small>${escapeHTML(track.artist)}</small>
-        </div>
-
-        <button class="artist-track-like liked"
-          data-like="${track.id}">♥</button>
-      </div>
-    `;
-  }).join("");
-
-  container.querySelectorAll(".artist-track").forEach(row => {
-    row.addEventListener("click", e => {
-      if (e.target.closest(".artist-track-like")) return;
-      playArtistTrack(Number(row.dataset.index));
-    });
-  });
-
-  container.querySelectorAll(".artist-track-like").forEach(button => {
-    button.addEventListener("click", e => {
-      e.stopPropagation();
-      toggleLike(Number(button.dataset.like));
-    });
-  });
-}
-
-// Навигация
-document.querySelectorAll(".nav-button").forEach(button => {
-  button.addEventListener("click", () => {
-    const target = button.dataset.screen;
-
-    document.querySelectorAll(".screen").forEach(screen => {
-      screen.classList.remove("active");
-    });
-
-    document.querySelectorAll(".nav-button").forEach(nav => {
-      nav.classList.remove("active");
-    });
-
+/* Навигация */
+document.querySelectorAll(".nav-button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const target=button.dataset.screen;
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
     document.getElementById(target).classList.add("active");
     button.classList.add("active");
-
-    backButton.style.display = "none";
-
-    if (target === "likes") renderLikes();
+    backButton.style.display="none";
+    if(target==="likes")renderLikes();
   });
 });
 
-// Запуск
+/* Запуск */
 feedContent.appendChild(createCard(0));
-connectPlayer(false);
-
+connectPlayer(tracks[0],false);
 </script>
-
 </body>
 </html>
