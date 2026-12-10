@@ -322,6 +322,36 @@ else if(icon&&row.dataset.kind==="track")icon.textContent="▶";
 });
 }
 
+function resolveSoundCloudMetadata(track){
+if(!track||track.source!=="soundcloud"||!track.url||!window.SC)return;
+const iframe=document.createElement("iframe");
+iframe.style.cssText="position:fixed;width:1px;height:1px;left:-20px;top:-20px;opacity:0;pointer-events:none";
+iframe.src="https://w.soundcloud.com/player/?url="+encodeURIComponent(track.url)+"&auto_play=false&hide_related=true&show_comments=false&show_user=true&visual=false";
+document.body.appendChild(iframe);
+let finished=false;
+const finish=()=>{if(finished)return;finished=true;try{iframe.remove()}catch(e){}};
+const timer=setTimeout(finish,12000);
+try{
+const w=SC.Widget(iframe);
+w.bind(SC.Widget.Events.READY,()=>{
+w.getCurrentSound(sound=>{
+if(sound){
+track.title=sound.title||track.title;
+track.artist=sound.user?.username||track.artist;
+track.artistUrl=sound.user?.permalink_url||track.artistUrl;
+track.userId=sound.user?.id||track.userId||null;
+track.artwork=(sound.artwork_url||track.artwork||"").replace("-large","-t500x500");
+if(track===tracks[currentTrack])updateCardInfo();
+updateMiniPlayer(track);
+saveTracks([track]);
+}
+clearTimeout(timer);
+finish();
+});
+});
+}catch(e){clearTimeout(timer);finish()}
+}
+
 function connectPlayer(track,autoPlay=false){
 stopPlayers();
 const generation=playerGeneration;
@@ -934,6 +964,8 @@ setTimeout(()=>suppressClick=false,400);
 /* Старт */
 feedContent.appendChild(createCard(0));
 connectPlayer(tracks[0],false);
+// Получаем автора и прямую ссылку на SoundCloud-профиль для всех трёх стартовых треков.
+setTimeout(()=>seedTracks.forEach(track=>resolveSoundCloudMetadata(track)),900);
 
 setTimeout(async()=>{
 await loadMoreFeed();
