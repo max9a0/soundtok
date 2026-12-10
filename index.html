@@ -44,6 +44,7 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 .search-tab.active{background:#ff5500;color:white;border-color:#ff5500}
 .empty{color:#888;text-align:center;margin-top:35px;line-height:1.6;font-size:14px}
 .result-row,.like-row{display:flex;align-items:center;gap:12px;padding:10px;background:#1b1b1b;border-radius:12px;margin-bottom:10px;cursor:pointer}
+.result-row.active{outline:1px solid #ff5500;background:#24201d}
 .result-row img,.like-row img{width:58px;height:58px;object-fit:cover;border-radius:8px;background:#333}
 .result-info,.like-row-info{flex:1;min-width:0}
 .result-info b,.like-row-info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -140,7 +141,6 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
-/* SOUND CLOUD: стартовые треки */
 const seedTracks=[
 {id:"sc_1",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/chernaya-sumka",title:"Черная сумка",artist:"Загрузка...",artistUrl:"",artwork:""},
 {id:"sc_2",source:"soundcloud",url:"https://soundcloud.com/dihlofos-41946674/vo-mne-prod-plug2dope-lourenz",title:"Во мне",artist:"Загрузка...",artistUrl:"",artwork:""},
@@ -163,7 +163,10 @@ let searchKind="tracks";
 let searchTimer=null;
 let searchRequest=0;
 let loadingMore=false;
-let recommendationIds=new Set();
+let playbackContext="feed";
+let searchQueue=[];
+let searchQueueIndex=-1;
+let playerGeneration=0;
 
 function readStorage(key,fallback){
 try{
@@ -225,7 +228,7 @@ saveCatalog();
 function normalizeAudiusTrack(t){
 if(!t||!t.id)return null;
 const user=t.user||{};
-const artwork=t.artwork?.['480x480']||t.artwork?.['150x150']||t.user?.profile_picture?.['480x480']||"";
+const artwork=t.artwork?.['480x480']||t.artwork?.['150x150']||user.profile_picture?.['480x480']||"";
 return {
 id:"au_"+t.id,
 audiusId:String(t.id),
@@ -266,19 +269,27 @@ if(json&&json.data!==undefined)return json.data;
 return [];
 }
 
-/* Плеер SoundCloud + Audius */
+/* Плеер */
 function stopPlayers(){
-if(widget){
-try{widget.pause()}catch(e){}
-}
-if(audio){
-audio.pause();
-audio.src="";
+playerGeneration++;
+const oldWidget=widget;
+const oldAudio=audio;
+widget=null;
 audio=null;
+
+if(oldWidget){
+try{oldWidget.pause()}catch(e){}
+}
+if(oldAudio){
+try{
+oldAudio.pause();
+oldAudio.removeAttribute("src");
+oldAudio.load();
+}catch(e){}
 }
 const old=document.getElementById("soundPlayer");
 if(old)old.remove();
-widget=null;
+
 isPlaying=false;
 }
 
@@ -293,38 +304,66 @@ document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
 
 function updatePlaybackUI(){
 document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
+
 const hint=feedContent.querySelector(".feed-card .play-hint");
 const cover=feedContent.querySelector(".feed-card .cover");
 if(hint)hint.style.display=isPlaying?"none":"block";
 if(cover)cover.classList.toggle("playing",isPlaying);
+
 if(activePlayedTrack)updateMiniPlayer(activePlayedTrack);
+
+document.querySelectorAll(".result-row[data-id]").forEach(row=>{
+const active=String(row.dataset.id)===String(activePlayedTrack?.id);
+row.classList.toggle("active",active);
+const icon=row.querySelector(".result-play");
+if(icon&&row.dataset.kind==="track"&&active)icon.textContent=isPlaying?"Ⅱ":"▶";
+else if(icon&&row.dataset.kind==="track")icon.textContent="▶";
+});
 }
 
 function connectPlayer(track,autoPlay=false){
 stopPlayers();
+const generation=playerGeneration;
 activePlayedTrack=track;
 updateMiniPlayer(track);
 
 if(track.source==="audius"){
-const id=track.audiusId||String(track.id).replace("au_","");
-audio=new Audio();
-audio.preload="none";
-audio.src=API+"/tracks/"+encodeURIComponent(id)+"/stream";
-audio.addEventListener("play",()=>{
-isPlaying=true;hasStartedAudio=true;rememberTrack(track);updatePlaybackUI();
+const player=new Audio();
+audio=player;
+player.preload="none";
+player.src=API+"/tracks/"+encodeURIComponent(track.audiusId||String(track.id).replace("au_",""))+"/stream";
+
+player.addEventListener("play",()=>{
+if(generation!==playerGeneration||audio!==player)return;
+isPlaying=true;
+hasStartedAudio=true;
+rememberTrack(track);
+updatePlaybackUI();
 });
-audio.addEventListener("pause",()=>{
-isPlaying=false;updatePlaybackUI();
+player.addEventListener("pause",()=>{
+if(generation!==playerGeneration||audio!==player)return;
+isPlaying=false;
+updatePlaybackUI();
 });
-audio.addEventListener("ended",()=>{
-isPlaying=false;updatePlaybackUI();onTrackFinished();
+player.addEventListener("ended",()=>{
+if(generation!==playerGeneration||audio!==player)return;
+isPlaying=false;
+updatePlaybackUI();
+onTrackFinished();
 });
-audio.addEventListener("error",()=>{
+player.addEventListener("error",()=>{
+if(generation!==playerGeneration||audio!==player)return;
+isPlaying=false;
+updatePlaybackUI();
 showToast("Не удалось воспроизвести этот трек");
-isPlaying=false;updatePlaybackUI();
 });
+
 if(autoPlay){
-audio.play().catch(()=>showToast("Нажми ▶ для запуска музыки"));
+player.play().catch(()=>{
+if(generation===playerGeneration&&audio===player){
+showToast("Нажми ▶ для запуска музыки");
+}
+});
 }
 return;
 }
@@ -336,12 +375,14 @@ iframe.src="https://w.soundcloud.com/player/?url="+encodeURIComponent(track.url)
 "&color=%23ff5500&auto_play="+(autoPlay?"true":"false")+
 "&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false";
 document.body.appendChild(iframe);
-if(!window.SC){showToast("SoundCloud загружается");return}
-widget=SC.Widget(iframe);
-const thisWidget=widget;
 
-thisWidget.bind(SC.Widget.Events.READY,()=>{
-thisWidget.getCurrentSound(sound=>{
+if(!window.SC){showToast("SoundCloud загружается");return}
+const newWidget=SC.Widget(iframe);
+widget=newWidget;
+
+newWidget.bind(SC.Widget.Events.READY,()=>{
+if(generation!==playerGeneration||widget!==newWidget)return;
+newWidget.getCurrentSound(sound=>{
 if(!sound)return;
 track.title=sound.title||track.title;
 track.artist=sound.user?.username||track.artist;
@@ -353,39 +394,76 @@ track.userId=sound.user?.id||track.userId||null;
 if(track===tracks[currentTrack])updateCardInfo();
 updateMiniPlayer(track);
 });
-if(autoPlay&&hasStartedAudio)thisWidget.play();
+if(autoPlay)newWidget.play();
 });
-thisWidget.bind(SC.Widget.Events.PLAY,()=>{
-if(widget!==thisWidget)return;
-isPlaying=true;hasStartedAudio=true;rememberTrack(track);updatePlaybackUI();
+
+newWidget.bind(SC.Widget.Events.PLAY,()=>{
+if(generation!==playerGeneration||widget!==newWidget)return;
+isPlaying=true;
+hasStartedAudio=true;
+rememberTrack(track);
+updatePlaybackUI();
 });
-thisWidget.bind(SC.Widget.Events.PAUSE,()=>{
-if(widget!==thisWidget)return;
-isPlaying=false;updatePlaybackUI();
+newWidget.bind(SC.Widget.Events.PAUSE,()=>{
+if(generation!==playerGeneration||widget!==newWidget)return;
+isPlaying=false;
+updatePlaybackUI();
 });
-thisWidget.bind(SC.Widget.Events.FINISH,()=>{
-if(widget!==thisWidget)return;
-isPlaying=false;updatePlaybackUI();onTrackFinished();
+newWidget.bind(SC.Widget.Events.FINISH,()=>{
+if(generation!==playerGeneration||widget!==newWidget)return;
+isPlaying=false;
+updatePlaybackUI();
+onTrackFinished();
 });
 }
 
 function togglePlayback(){
-if(activePlayedTrack?.source==="audius"&&audio){
+if(!activePlayedTrack){showToast("Сначала выбери трек");return}
+
+if(activePlayedTrack.source==="audius"&&audio){
 if(isPlaying)audio.pause();
 else audio.play().catch(()=>showToast("Не удалось запустить трек"));
 return;
 }
+
 if(!widget){showToast("Подожди загрузки трека");return}
 if(isPlaying)widget.pause();
 else{widget.play();hasStartedAudio=true}
 }
 
+function playSearchTrack(track,list){
+if(!track)return;
+searchQueue=list&&list.length?list:[track];
+searchQueueIndex=searchQueue.findIndex(t=>String(t.id)===String(track.id));
+if(searchQueueIndex<0)searchQueueIndex=0;
+playbackContext="search";
+saveTracks([track]);
+connectPlayer(track,true);
+updatePlaybackUI();
+}
+
+function playNextSearchTrack(){
+if(!searchQueue.length)return;
+searchQueueIndex++;
+if(searchQueueIndex>=searchQueue.length){
+showToast("В поиске больше нет треков");
+searchQueueIndex=searchQueue.length-1;
+return;
+}
+connectPlayer(searchQueue[searchQueueIndex],true);
+updatePlaybackUI();
+}
+
 function onTrackFinished(){
-if(document.getElementById("likes").classList.contains("active")){
+if(playbackContext==="search"){
+playNextSearchTrack();
+return;
+}
+if(playbackContext==="likes"){
 playNextLiked();
 return;
 }
-if(document.getElementById("feed").classList.contains("active")){
+if(playbackContext==="feed"){
 changeTrack(1,true);
 }
 }
@@ -410,13 +488,18 @@ ${track.recommended?'<div class="recommend-label">✦ ПОДОБРАНО ДЛЯ 
 </div>`;
 card.querySelector(".card-touch").onclick=()=>{
 if(suppressClick||changing)return;
-togglePlayback();
+if(String(activePlayedTrack?.id)!==String(track.id)){
+playbackContext="feed";
+connectPlayer(track,true);
+}else togglePlayback();
 };
 card.querySelector(".like-button").onclick=e=>{
-e.stopPropagation();toggleLike(track.id);
+e.stopPropagation();
+toggleLike(track.id);
 };
 card.querySelector(".track-artist").onclick=e=>{
-e.stopPropagation();openArtist(track);
+e.stopPropagation();
+openArtist(track);
 };
 return card;
 }
@@ -440,6 +523,7 @@ tracks.push(track);
 index=tracks.length-1;
 }
 if(playNow){
+playbackContext="feed";
 currentTrack=index;
 feedContent.innerHTML="";
 feedContent.appendChild(createCard(index));
@@ -482,6 +566,7 @@ showToast(next<0?"Это первый трек":"Пока не удалось н
 return;
 }
 changing=true;
+playbackContext="feed";
 const old=feedContent.querySelector(".feed-card");
 if(old&&direction>0)old.classList.add("exit-up");
 currentTrack=next;
@@ -529,19 +614,31 @@ setSearchStatus("Ничего не найдено. Попробуй другой
 return;
 }
 setSearchStatus("Найдено: "+data.length);
+
 if(searchKind==="tracks"){
+saveTracks(data);
+searchQueue=data;
 results.innerHTML=data.map(t=>`
-<div class="result-row" data-id="${escapeHTML(t.id)}">
+<div class="result-row" data-id="${escapeHTML(t.id)}" data-kind="track">
 <img src="${escapeHTML(t.artwork)}" onerror="this.style.opacity='.2'">
 <div class="result-info"><b>${escapeHTML(t.title)}</b><small>${escapeHTML(t.artist)}</small><div class="result-tag">Трек · Audius</div></div>
 <div class="result-play">▶</div>
 </div>`).join("");
+
 results.querySelectorAll(".result-row").forEach(row=>{
 row.onclick=()=>{
 const track=data.find(t=>String(t.id)===row.dataset.id);
-if(track){saveTracks([track]);switchScreen("feed");addToFeed(track,true)}
+if(!track)return;
+if(String(activePlayedTrack?.id)===String(track.id)){
+togglePlayback();
+}else{
+playSearchTrack(track,data);
+}
+updatePlaybackUI();
 };
 });
+updatePlaybackUI();
+
 }else if(searchKind==="users"){
 results.innerHTML=data.map(u=>`
 <div class="result-row" data-id="${escapeHTML(u.id)}">
@@ -592,7 +689,7 @@ runSearch();
 };
 });
 
-/* Профили артистов Audius */
+/* Артисты */
 async function openAudiusArtist(user){
 currentArtist={...user,source:"audius"};
 document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
@@ -692,7 +789,7 @@ content.querySelectorAll(".track-tile").forEach(tile=>{
 tile.onclick=e=>{
 if(e.target.closest(".track-tile-like"))return;
 const track=artistCatalog.find(t=>String(t.id)===tile.dataset.id);
-if(track){saveTracks([track]);switchScreen("feed");addToFeed(track,true)}
+if(track){saveTracks([track]);addToFeed(track,true);switchScreen("feed")}
 };
 });
 content.querySelectorAll(".track-tile-like").forEach(btn=>{
@@ -700,7 +797,7 @@ btn.onclick=e=>{e.stopPropagation();toggleLike(btn.dataset.like)};
 });
 }
 
-/* Плейлисты Audius */
+/* Плейлисты */
 async function openPlaylist(playlist){
 setSearchStatus("Загружаем плейлист...");
 try{
@@ -709,9 +806,8 @@ const list=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolea
 if(!list.length){showToast("В плейлисте нет доступных треков");return}
 saveTracks(list);
 tracks.push(...list.filter(t=>!tracks.some(x=>String(x.id)===String(t.id))));
-switchScreen("feed");
-const first=list[0];
-addToFeed(first,true);
+searchQueue=list;
+playSearchTrack(list[0],list);
 showToast("Плейлист загружен · "+list.length+" треков");
 }catch(e){showToast("Не удалось загрузить плейлист")}
 }
@@ -757,7 +853,13 @@ container.querySelectorAll(".like-row").forEach(row=>{
 row.onclick=e=>{
 if(e.target.closest("[data-remove]"))return;
 const t=liked.find(x=>String(x.id)===row.dataset.id);
-if(t){switchScreen("feed");addToFeed(t,true)}
+if(t){
+playbackContext="likes";
+const i=liked.findIndex(x=>String(x.id)===String(t.id));
+searchQueue=liked;
+searchQueueIndex=i;
+connectPlayer(t,true);
+}
 };
 });
 container.querySelectorAll("[data-remove]").forEach(b=>{
@@ -769,7 +871,11 @@ function playNextLiked(){
 const liked=getLikedTracks();
 const i=liked.findIndex(t=>String(t.id)===String(activePlayedTrack?.id));
 if(i>=0&&i<liked.length-1){
-const t=liked[i+1];switchScreen("feed");addToFeed(t,true);
+const t=liked[i+1];
+searchQueue=liked;
+searchQueueIndex=i+1;
+playbackContext="likes";
+connectPlayer(t,true);
 }else showToast("Все лайкнутые треки прослушаны");
 }
 
@@ -782,9 +888,8 @@ const nav=document.querySelector('[data-screen="'+target+'"]');
 if(nav)nav.classList.add("active");
 backButton.style.display="none";
 if(target==="likes")renderLikes();
-if(target==="feed"&&activePlayedTrack&&String(activePlayedTrack.id)!==String(tracks[currentTrack]?.id)){
-const t=tracks[currentTrack];
-if(t)connectPlayer(t,isPlaying);
+if(target==="feed"&&playbackContext!=="feed"){
+if(tracks[currentTrack])playbackContext="feed";
 }
 }
 
@@ -804,7 +909,7 @@ return;
 if(currentTrack>0)changeTrack(-1);
 };
 
-/* Свайп вверх */
+/* Свайп вверх только в ленте */
 const feed=document.getElementById("feed");
 feed.addEventListener("touchstart",e=>{
 touchStartY=e.changedTouches[0].screenY;
@@ -824,7 +929,6 @@ setTimeout(()=>suppressClick=false,400);
 feedContent.appendChild(createCard(0));
 connectPlayer(tracks[0],false);
 
-/* Подгружаем музыку Audius заранее, не дожидаясь конца трёх треков */
 setTimeout(async()=>{
 await loadMoreFeed();
 },1200);
