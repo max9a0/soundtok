@@ -27,7 +27,7 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);z-index:1;pointer-events:none}
 .track-info{position:absolute;bottom:25px;left:20px;right:85px;z-index:4}
 .track-title{font-size:23px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px #000}
-.track-artist{display:inline-block;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;cursor:pointer;border-bottom:1px solid #777;padding-bottom:3px}
+.track-artist{position:relative;z-index:6;display:inline-block;border:0;border-bottom:1px solid #777;background:transparent;padding:0 0 4px;color:#fff;font:inherit;font-size:15px;text-shadow:0 2px 8px #000;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .play-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000}
 .card-touch{position:absolute;inset:0;z-index:2}
 .like-button{position:absolute;right:17px;bottom:85px;z-index:5;border:0;background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;color:white;font-size:30px;display:flex;align-items:center;justify-content:center}
@@ -236,7 +236,8 @@ source:"audius",
 url:"https://audius.co"+(t.permalink||""),
 title:t.title||"Без названия",
 artist:user.name||user.handle||"Неизвестный артист",
-artistId:user.id||"",
+artistId:String(user.id||t.user_id||""),
+artistHandle:user.handle||"",
 artistUrl:user.handle?"https://audius.co/"+user.handle:"",
 artwork,
 genre:t.genre||"",
@@ -484,7 +485,7 @@ ${track.recommended?'<div class="recommend-label">✦ ПОДОБРАНО ДЛЯ 
 <button class="like-button ${isLiked(track.id)?"liked":""}">${isLiked(track.id)?"♥":"♡"}</button>
 <div class="track-info">
 <div class="track-title">${escapeHTML(track.title)}</div>
-<div class="track-artist">${escapeHTML(track.artist)}</div>
+<button class="track-artist" type="button">${escapeHTML(track.artist)}</button>
 </div>`;
 card.querySelector(".card-touch").onclick=()=>{
 if(suppressClick||changing)return;
@@ -691,7 +692,11 @@ runSearch();
 
 /* Артисты */
 async function openAudiusArtist(user){
-currentArtist={...user,source:"audius"};
+if(!user||!user.id){
+showToast("Не удалось определить профиль этого артиста");
+return;
+}
+currentArtist={...user,id:String(user.id),source:"audius"};
 document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
 document.getElementById("artist").classList.add("active");
 document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
@@ -753,9 +758,10 @@ setTimeout(check,700);
 function openArtist(track){
 if(track.source==="audius"){
 openAudiusArtist({
-id:track.artistId,
+id:track.artistId||track.userId,
 name:track.artist,
-handle:(track.artistUrl||"").split("/").pop(),
+handle:track.artistHandle||(track.artistUrl||"").split("/").pop(),
+url:track.artistUrl,
 artwork:track.artwork
 });
 }else{
