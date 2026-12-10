@@ -27,7 +27,7 @@ main{height:calc(100dvh - 120px);position:relative;overflow:hidden}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.2),transparent 35%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.88) 100%);z-index:1;pointer-events:none}
 .track-info{position:absolute;bottom:42px;left:20px;right:85px;z-index:7;pointer-events:none}
 .track-title{font-size:23px;font-weight:800;margin-bottom:8px;text-shadow:0 2px 8px #000}
-.track-artist{position:relative;z-index:8;display:inline-block;pointer-events:auto;font-size:15px;color:#ddd;text-shadow:0 2px 8px #000;cursor:pointer;border:0;border-bottom:1px solid #777;background:transparent;padding:0 0 3px;pointer-events:auto;touch-action:manipulation}
+.track-artist{position:relative;z-index:8;display:inline-block;pointer-events:auto;font-size:19px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;border:0;background:transparent;padding:0 0 4px;touch-action:manipulation}
 .play-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:55px;z-index:3;pointer-events:none;text-shadow:0 2px 15px #000}
 .card-touch{position:absolute;inset:0;z-index:2}
 .like-button{position:absolute;right:17px;bottom:85px;z-index:5;border:0;background:rgba(0,0,0,.35);border-radius:50%;width:53px;height:53px;color:white;font-size:30px;display:flex;align-items:center;justify-content:center}
@@ -294,13 +294,18 @@ if(old)old.remove();
 isPlaying=false;
 }
 
+function syncMiniPlayerVisibility(){
+const onAllowedScreen=document.getElementById("search").classList.contains("active")||document.getElementById("likes").classList.contains("active");
+document.getElementById("miniPlayer").classList.toggle("visible",!!activePlayedTrack&&onAllowedScreen);
+}
+
 function updateMiniPlayer(track){
 if(!track)return;
-document.getElementById("miniPlayer").classList.add("visible");
 document.getElementById("miniTitle").textContent=track.title||"Без названия";
 document.getElementById("miniArtist").textContent=track.artist||"Неизвестный артист";
 document.getElementById("miniCover").src=track.artwork||"";
 document.getElementById("miniPlay").textContent=isPlaying?"Ⅱ":"▶";
+syncMiniPlayerVisibility();
 }
 
 function updatePlaybackUI(){
@@ -924,13 +929,46 @@ const nav=document.querySelector('[data-screen="'+target+'"]');
 if(nav)nav.classList.add("active");
 backButton.style.display="none";
 if(target==="likes")renderLikes();
+syncMiniPlayerVisibility();
 if(target==="feed"&&playbackContext!=="feed"){
 if(tracks[currentTrack])playbackContext="feed";
 }
 }
 
+async function refreshFeed(){
+if(loadingMore){showToast("Лента уже обновляется");return}
+loadingMore=true;
+showToast("Обновляем ленту...");
+try{
+const data=await apiRequest("/tracks/trending",{limit:30});
+const fresh=(Array.isArray(data)?data:[]).map(normalizeAudiusTrack).filter(Boolean);
+if(!fresh.length){showToast("Не удалось получить новые треки");return}
+const seen=new Set();
+tracks=[...fresh,...seedTracks].filter(t=>{const id=String(t.id);if(seen.has(id))return false;seen.add(id);return true});
+saveTracks(fresh);
+currentTrack=0;
+stopPlayers();
+activePlayedTrack=null;
+isPlaying=false;
+hasStartedAudio=false;
+playbackContext="feed";
+feedContent.innerHTML="";
+feedContent.appendChild(createCard(0));
+backButton.style.display="none";
+syncMiniPlayerVisibility();
+showToast("Лента обновлена");
+}catch(e){
+showToast("Не удалось обновить ленту");
+console.error(e);
+}finally{loadingMore=false}
+}
+
 document.querySelectorAll(".nav-button").forEach(button=>{
-button.onclick=()=>switchScreen(button.dataset.screen);
+button.onclick=()=>{
+const target=button.dataset.screen;
+switchScreen(target);
+if(target==="feed")refreshFeed();
+};
 });
 
 document.getElementById("miniPlay").onclick=togglePlayback;
